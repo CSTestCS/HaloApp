@@ -159,7 +159,94 @@ def torso():
     return s.done()
 
 
-SEGS = dict(sp_thigh=thigh, sp_shin=shin, sp_boot=boot, sp_upper=upperarm, sp_fore=forearm, sp_pelvis=pelvis, sp_torso=torso)
+# ---------------------------------------------------------------- Elite (original reptilian design)
+E_TORSO = [(0.13, -0.06), (0.125, 0.06), (0.14, 0.18), (0.17, 0.3), (0.18, 0.4), (0.17, 0.48), (0.13, 0.54), (0.07, 0.58)]
+E_THIGH = [(0.06, -0.47), (0.075, -0.4), (0.1, -0.26), (0.115, -0.12), (0.11, -0.02), (0.085, 0.04)]
+E_SHIN = [(0.042, -0.43), (0.05, -0.34), (0.07, -0.2), (0.072, -0.1), (0.062, 0.0)]
+E_ANKLE = [(0.07, -0.3), (0.068, -0.22), (0.072, -0.1), (0.06, 0.0)]
+E_UPPER = [(0.06, -0.37), (0.072, -0.3), (0.092, -0.18), (0.1, -0.08), (0.095, 0.0)]
+E_FORE = [(0.05, -0.33), (0.056, -0.28), (0.076, -0.15), (0.078, -0.06), (0.066, 0.0)]
+E_PELVIS = [(0.11, -0.1), (0.145, -0.04), (0.15, 0.02), (0.14, 0.08)]
+
+
+def ball(r, loc, material, sc=(1, 1, 1)):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=18, ring_count=12, location=loc)
+    o = bpy.context.object; o.scale = sc; bpy.ops.object.transform_apply(location=True, scale=True)
+    o.data.materials.append(mat(material)); smooth(o, 60)
+    return o
+
+
+def spike(r, h, loc, rot, material='tooth'):
+    bpy.ops.mesh.primitive_cone_add(vertices=6, radius1=r, depth=h, location=loc, rotation=rot)
+    o = bpy.context.object; bpy.ops.object.transform_apply(location=True, rotation=True)
+    o.data.materials.append(mat(material)); return o
+
+
+def e_thigh():
+    s = Seg(E_THIGH, 1.0, 1.15)
+    s.suit(ribs=(-0.44, -0.4, -0.36, -0.06, -0.02))   # armour comes from the legs slot
+    return s.done()
+
+
+def e_shin():
+    s = Seg(E_SHIN)
+    s.suit(ribs=(-0.4, -0.36, -0.06))
+    s.add(ball(0.075, (0, 0, 0), 'suit'))
+    return s.done()
+
+
+def e_ankle():
+    s = Seg(E_ANKLE, 1.15, 1.05)
+    o = rev(E_ANKLE, 0.0, 'skin', 'skin', 24, 1.15, 1.05, 1); smooth(o, 60); s.add(o)
+    s.add(ball(0.058, (0, 0, 0), 'skin'))
+    # scaled hide: overlapping ridges down the back of the leg
+    for i in range(5):
+        z = -0.04 - i * 0.05
+        s.plate(0.01, 150, 210, z - 0.045, z, 'skin', depth=0.014, n=12, bevel=0.004)
+    s.plate(0.018, 110, 250, -0.27, -0.08, 'secondary', n=12, grooves=(-0.18,))
+    s.add(spike(0.02, 0.09, (0, 0.06, -0.03), (math.radians(-130), 0, 0)))
+    return s.done()
+
+
+def e_upper():
+    s = Seg(E_UPPER)
+    s.suit(ribs=(-0.34,))
+    s.add(ball(0.1, (0, 0, 0), 'suit'))
+    s.plate(0.018, -20, 200, -0.33, -0.08, grooves=(-0.2,))
+    s.plate(0.032, 80, 100, -0.3, -0.12, 'secondary', n=10)
+    return s.done()
+
+
+def e_fore():
+    s = Seg(E_FORE)
+    s.suit(ribs=(-0.3,))
+    s.add(ball(0.068, (0, 0, 0), 'suit'))
+    s.plate(0.03, 130, 230, -0.08, 0.06, 'secondary', prof=[(0.03, -0.08), (0.07, -0.05), (0.072, 0.0), (0.06, 0.04), (0.03, 0.06)], n=10)
+    s.add(spike(0.014, 0.06, (0, 0.085, 0.0), (math.radians(-90), 0, 0)))
+    return s.done()
+
+
+def e_pelvis():
+    s = Seg(E_PELVIS, 1.3, 0.92)
+    s.suit()
+    s.plate(0.006, -180, 180, 0.02, 0.075, 'secondary', depth=0.02, n=24, prof=[(0.15, 0.02), (0.154, 0.05), (0.15, 0.075)])
+    s.plate(0.012, -180, 180, 0.04, 0.05, 'glow', depth=0.004, n=24, prof=[(0.15, 0.04), (0.152, 0.05)], bevel=0.001)
+    s.plate(0.016, -26, 26, -0.33, 0.0, prof=[(0.1, -0.33), (0.13, -0.18), (0.15, -0.06), (0.155, 0.0)], n=10)
+    s.plate(0.016, 150, 210, -0.3, 0.0, prof=[(0.11, -0.3), (0.14, -0.15), (0.155, 0.0)], n=10)
+    for a in (90, -90):
+        s.plate(0.024, a - 30, a + 30, -0.16, 0.0, 'secondary', prof=[(0.16, -0.16), (0.168, -0.07), (0.162, 0.0)], n=12)
+    s.add(ball(0.03, (0, -0.148, 0.048), 'glow'))
+    return s.done()
+
+
+def e_torso():
+    s = Seg(E_TORSO, 1.45, 0.95)
+    s.suit(ribs=(0.0, 0.05, 0.1, 0.15))
+    return s.done()
+
+
+SEGS = dict(el_thigh=e_thigh, el_shin=e_shin, el_ankle=e_ankle, el_upper=e_upper, el_fore=e_fore, el_pelvis=e_pelvis, el_torso=e_torso,
+            sp_thigh=thigh, sp_shin=shin, sp_boot=boot, sp_upper=upperarm, sp_fore=forearm, sp_pelvis=pelvis, sp_torso=torso)
 
 if __name__ == '__main__':
     argv = sys.argv[sys.argv.index('--') + 1:]

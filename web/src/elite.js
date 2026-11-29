@@ -2,9 +2,18 @@
 // reptilian, digitigrade legs, crested armor with glowing energy seams.
 import { buildEliteHead, ELITE_HELMETS } from './elitehead.js';
 import { HS_ELITE_HELMETS, HS_ELITE_HARNESS, HS_ELITE_SHOULDERS } from './hselite.js';
+import { addModel, hasModel } from './models.js';
 import { rbox, box, cap, sph, cyl, cone, torus, ext, add, group, clear, limb, shell, bolts, bake } from './parts.js';
 
 const D = Math.PI / 180;
+
+// Blender-built body segment for a bone (mirrored for the right side); false if not available
+function seg(g, id, M, s = 1) {
+  if (!hasModel(id)) return false;
+  const m = addModel(g, id, M);
+  if (s < 0) m.scale.x = -1;
+  return true;
+}
 
 const TORSO = [[0.13, -0.06], [0.125, 0.06], [0.14, 0.18], [0.17, 0.3], [0.18, 0.4], [0.17, 0.48], [0.13, 0.54], [0.07, 0.58]];
 
@@ -14,33 +23,41 @@ export function buildElite(M) {
   const pelvis = rig.pelvis = group(root, 0, 1.16, 0);
   const PS = [1.3, 1, 0.92];
 
-  add(pelvis, limb([[0.11, -0.1], [0.145, -0.04], [0.15, 0.02], [0.14, 0.08]], M.suit, 22), 0, 0, 0, 0, 0, 0, PS);
-  add(pelvis, shell([[0.152, 0.02], [0.156, 0.075]], 0.02, 0, Math.PI * 2, M.secondary, 30), 0, 0, 0, 0, 0, 0, PS);
-  add(pelvis, shell([[0.159, 0.04], [0.16, 0.05]], 0.006, 0, Math.PI * 2, M.glow, 30), 0, 0, 0, 0, 0, 0, PS);
-  add(pelvis, sph(0.03, M.glow, 12, 8), 0, 0.048, 0.148);
-  add(pelvis, torus(0.036, 0.008, M.metal, Math.PI * 2, 6, 18), 0, 0.048, 0.146);
-  // loincloth-like armored flaps front/back and side tassets
-  add(pelvis, shell([[0.1, -0.32], [0.13, -0.18], [0.15, -0.06], [0.155, 0.0]], 0.014, -24 * D, 48 * D, M.primary, 20), 0, 0, 0.01, 0, 0, 0, [1.3, 1, 0.98]);
-  add(pelvis, shell([[0.096, -0.3], [0.098, -0.18], [0.1, -0.06]], 0.004, -5 * D, 10 * D, M.glow, 6), 0, 0, 0.03, 0, 0, 0, [1.3, 1, 1.3]);
-  add(pelvis, shell([[0.11, -0.3], [0.14, -0.15], [0.155, 0.0]], 0.014, 150 * D, 60 * D, M.primary, 20), 0, 0, -0.01, 0, 0, 0, [1.3, 1, 0.98]);
-  for (const s of [1, -1]) {
-    add(pelvis, shell([[0.16, -0.16], [0.168, -0.07], [0.162, 0.0]], 0.014, (s > 0 ? 60 : -120) * D, 60 * D, M.secondary, 20), 0, 0, 0, 0, 0, 0, PS);
-    bolts(pelvis, M.metal, [[s * 0.205, -0.03, 0, 0, 0, Math.PI / 2]], 0.008);
+  if (!seg(pelvis, 'el_pelvis', M)) {
+    add(pelvis, limb([[0.11, -0.1], [0.145, -0.04], [0.15, 0.02], [0.14, 0.08]], M.suit, 22), 0, 0, 0, 0, 0, 0, PS);
+    add(pelvis, shell([[0.152, 0.02], [0.156, 0.075]], 0.02, 0, Math.PI * 2, M.secondary, 30), 0, 0, 0, 0, 0, 0, PS);
+    add(pelvis, shell([[0.159, 0.04], [0.16, 0.05]], 0.006, 0, Math.PI * 2, M.glow, 30), 0, 0, 0, 0, 0, 0, PS);
+    add(pelvis, sph(0.03, M.glow, 12, 8), 0, 0.048, 0.148);
+    add(pelvis, torus(0.036, 0.008, M.metal, Math.PI * 2, 6, 18), 0, 0.048, 0.146);
+    // loincloth-like armored flaps front/back and side tassets
+    add(pelvis, shell([[0.1, -0.32], [0.13, -0.18], [0.15, -0.06], [0.155, 0.0]], 0.014, -24 * D, 48 * D, M.primary, 20), 0, 0, 0.01, 0, 0, 0, [1.3, 1, 0.98]);
+    add(pelvis, shell([[0.096, -0.3], [0.098, -0.18], [0.1, -0.06]], 0.004, -5 * D, 10 * D, M.glow, 6), 0, 0, 0.03, 0, 0, 0, [1.3, 1, 1.3]);
+    add(pelvis, shell([[0.11, -0.3], [0.14, -0.15], [0.155, 0.0]], 0.014, 150 * D, 60 * D, M.primary, 20), 0, 0, -0.01, 0, 0, 0, [1.3, 1, 0.98]);
+    for (const s of [1, -1]) {
+      add(pelvis, shell([[0.16, -0.16], [0.168, -0.07], [0.162, 0.0]], 0.014, (s > 0 ? 60 : -120) * D, 60 * D, M.secondary, 20), 0, 0, 0, 0, 0, 0, PS);
+      bolts(pelvis, M.metal, [[s * 0.205, -0.03, 0, 0, 0, Math.PI / 2]], 0.008);
+    }
   }
 
   // digitigrade legs
   for (const s of [1, -1]) {
     const side = s > 0 ? 'L' : 'R';
     const hip = group(pelvis, s * 0.13, -0.04, 0);
-    add(hip, limb([[0.06, -0.47], [0.075, -0.4], [0.1, -0.26], [0.115, -0.12], [0.11, -0.02], [0.085, 0.04]], M.suit), 0, 0, 0, 0, 0, 0, [1, 1, 1.15]);
+    if (!seg(hip, 'el_thigh', M, s)) {
+      add(hip, limb([[0.06, -0.47], [0.075, -0.4], [0.1, -0.26], [0.115, -0.12], [0.11, -0.02], [0.085, 0.04]], M.suit), 0, 0, 0, 0, 0, 0, [1, 1, 1.15]);
+    }
     const knee = group(hip, 0, -0.46, 0);
-    add(knee, sph(0.075, M.suit), 0, 0, 0);
-    add(knee, limb([[0.042, -0.43], [0.05, -0.34], [0.07, -0.2], [0.072, -0.1], [0.062, 0.0]], M.suit), 0, 0, 0);
+    if (!seg(knee, 'el_shin', M, s)) {
+      add(knee, sph(0.075, M.suit), 0, 0, 0);
+      add(knee, limb([[0.042, -0.43], [0.05, -0.34], [0.07, -0.2], [0.072, -0.1], [0.062, 0.0]], M.suit), 0, 0, 0);
+    }
     const ankle = group(knee, 0, -0.42, 0);
-    add(ankle, sph(0.058, M.skin, 14, 10), 0, 0, 0);
-    add(ankle, limb([[0.07, -0.3], [0.068, -0.22], [0.072, -0.1], [0.06, 0.0]], M.skin), 0, 0, 0, 0, 0, 0, [1.15, 1, 1.05]);
-    add(ankle, shell([[0.075, -0.27], [0.08, -0.18], [0.075, -0.08]], 0.016, 120 * D, 120 * D, M.secondary, 18), 0, 0, 0);
-    add(ankle, cone(0.02, 0.09, M.tooth, 6), 0, -0.02, -0.05, -2.3, 0, 0);
+    if (!seg(ankle, 'el_ankle', M, s)) {
+      add(ankle, sph(0.058, M.skin, 14, 10), 0, 0, 0);
+      add(ankle, limb([[0.07, -0.3], [0.068, -0.22], [0.072, -0.1], [0.06, 0.0]], M.skin), 0, 0, 0, 0, 0, 0, [1.15, 1, 1.05]);
+      add(ankle, shell([[0.075, -0.27], [0.08, -0.18], [0.075, -0.08]], 0.016, 120 * D, 120 * D, M.secondary, 18), 0, 0, 0);
+      add(ankle, cone(0.02, 0.09, M.tooth, 6), 0, -0.02, -0.05, -2.3, 0, 0);
+    }
     const foot = group(ankle, 0, -0.3, 0);
     buildFoot(foot, M, s);
     rig['thigh' + side] = group(hip);
@@ -51,7 +68,9 @@ export function buildElite(M) {
 
   // torso, leaning forward
   const torso = rig.torso = group(pelvis, 0, 0.08, 0);
-  add(torso, limb(TORSO, M.suit, 26), 0, 0, 0, 0, 0, 0, [1.45, 1, 0.95]);
+  if (!seg(torso, 'el_torso', M)) {
+    add(torso, limb(TORSO, M.suit, 26), 0, 0, 0, 0, 0, 0, [1.45, 1, 0.95]);
+  }
   rig.chest = group(torso, 0, 0.36, 0); rig.chest.scale.setScalar(1.15);
   const neck = rig.neck = group(torso, 0, 0.55, 0.03);
   add(neck, limb([[0.095, -0.02], [0.08, 0.08], [0.07, 0.16], [0.068, 0.24]], M.skin, 16), 0, 0, 0, 0, 0, 0, [1, 1, 1.15]);
@@ -63,13 +82,16 @@ export function buildElite(M) {
   for (const s of [1, -1]) {
     const side = s > 0 ? 'L' : 'R';
     const sh = group(torso, s * 0.35, 0.49, 0);
-    add(sh, sph(0.1, M.suit), 0, 0, 0);
+    const shM = seg(sh, 'el_upper', M, s);
+    if (!shM) add(sh, sph(0.1, M.suit), 0, 0, 0);
     const pad = rig['shoulder' + side] = group(sh);
     pad.scale.set(s < 0 ? -1.2 : 1.2, 1.2, 1.2);
-    add(sh, limb([[0.06, -0.37], [0.072, -0.3], [0.092, -0.18], [0.1, -0.08], [0.095, 0.0]], M.suit), 0, 0, 0);
+    if (!shM) add(sh, limb([[0.06, -0.37], [0.072, -0.3], [0.092, -0.18], [0.1, -0.08], [0.095, 0.0]], M.suit), 0, 0, 0);
     const elbow = group(sh, 0, -0.37, 0);
-    add(elbow, sph(0.068, M.suit), 0, 0, 0);
-    add(elbow, limb([[0.05, -0.33], [0.056, -0.28], [0.076, -0.15], [0.078, -0.06], [0.066, 0.0]], M.suit), 0, 0, 0);
+    if (!seg(elbow, 'el_fore', M, s)) {
+      add(elbow, sph(0.068, M.suit), 0, 0, 0);
+      add(elbow, limb([[0.05, -0.33], [0.056, -0.28], [0.076, -0.15], [0.078, -0.06], [0.066, 0.0]], M.suit), 0, 0, 0);
+    }
     const wr = rig['wrist' + side] = group(elbow, 0, -0.16, 0);
     wr.scale.set(s < 0 ? -1.12 : 1.12, 1.05, 1.12);
     const hand = group(elbow, 0, -0.35, 0.0);
