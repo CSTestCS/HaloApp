@@ -12,6 +12,7 @@ mkdir -p "$RAW" "$OUT"
 "$BLENDER" -b --factory-startup -P "$HERE/refexport.py" -- "$RAW" all
 "$BLENDER" -b --factory-startup -P "$HERE/pads.py" -- "$RAW" all
 "$BLENDER" -b --factory-startup -P "$HERE/chests.py" -- "$RAW" all
+"$BLENDER" -b --factory-startup -P "$HERE/elitearmor.py" -- "$RAW" all
 cd "$HERE/../web"
 for f in "$RAW"/*.glb; do
   npx gltf-transform meshopt "$f" "$OUT/$(basename "$f")" >/dev/null

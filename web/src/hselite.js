@@ -2,6 +2,7 @@
 // bent, chamfered panels. Original designs.
 import { add, group, ext, cone, sph, shell, torus, rbox, cyl } from './parts.js';
 import { panel, profileFn, chamferRect } from './panel.js';
+import { addModel, hasModel } from './models.js';
 
 const D = Math.PI / 180;
 const mirror = (pts) => pts.map(([u, v]) => [-u, v]).reverse();
@@ -12,6 +13,7 @@ const HEAD = [[0.0, -0.095], [0.08, -0.08], [0.105, -0.04], [0.11, 0.0], [0.1, 0
 const RH = profileFn(HEAD.map(([r, y]) => [r + 0.012, y]));
 
 function helm(g, M, o, id) {
+  if (hasModel('ehelm_' + id)) { addModel(g, 'ehelm_' + id, M); return; }
   const root = add(g, group(null), 0, 0, 0, 0, 0, 0, [1.2, 0.55 * 1.08, 1]);
   const P = (outline, mat, opt = {}) => add(root, panel(outline, mat, { r: RH, axis: 'z', key: `eh:${id}:${opt.k || ''}`, depth: 0.018, bevel: 0.005, maxEdge: 0.022, d: 0.0, ...opt }));
   // armored cap: three crown plates front-to-back with seams between
@@ -60,6 +62,7 @@ export const HS_ELITE_HELMETS = Object.fromEntries(Object.entries(HELM_RECIPES).
 const HP = Array.from({ length: 13 }, (_, i) => { const y = -0.24 + i * 0.04; return [Math.sqrt(Math.max(0.0001, 0.0625 - y * y)), y]; });
 const RHN = profileFn(HP);
 function harness(g, M, o, id) {
+  if (hasModel('eharn_' + id)) { addModel(g, 'eharn_' + id, M); g.userData.emblem = [-0.12, 0.08, 0.22, -0.45]; return; }
   const root = add(g, group(null), 0, -0.02, 0, 0, 0, 0, [1.08, 0.85, 0.8]);
   const P = (outline, mat, opt = {}) => add(root, panel(outline, mat, { r: RHN, key: `eha:${id}:${opt.k || ''}`, depth: 0.022, bevel: 0.006, maxEdge: 0.034, d: 0.008, ...opt }));
   add(root, shell(HP.slice(1, -1).map(([r, y]) => [r + 0.004, y]), 0.02, 0, Math.PI * 2, M.dark, 36));
@@ -93,6 +96,7 @@ const EP = [[0.15, -0.02], [0.148, 0.03], [0.13, 0.08], [0.095, 0.12], [0.05, 0.
 const REP = profileFn(EP);
 function epad(g, M, o, id) {
   const root = add(g, group(null), 0.04, -0.02, 0, 0, 0, -0.35, [1, 0.9, 1.25]);
+  if (hasModel('epad_' + id)) { addModel(root, 'epad_' + id, M); return; }
   const P = (outline, mat, opt = {}) => add(root, panel(outline, mat, { r: REP, key: `ep:${id}:${opt.k || ''}`, depth: 0.02, bevel: 0.006, maxEdge: 0.028, phi0: Math.PI / 2, ...opt }));
   add(root, shell(EP, 0.02, 0, Math.PI * 2, M.dark, 36));
   o.build(root, M, P, g);
