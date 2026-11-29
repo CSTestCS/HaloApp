@@ -5,7 +5,7 @@ import sys, os, json, math
 sys.path.insert(0, os.path.dirname(__file__))
 import bpy, bmesh
 from mathutils import Vector
-from lib import reset, link, mat, apply_mods, smooth
+from lib import reset, link, mat, apply_mods, smooth, bisect_keep
 
 Z0 = -0.165          # helmet bottom in head space
 CENTER = 0.46        # head centre sits this far back from the front (fraction of length)
@@ -36,7 +36,7 @@ def ring(lv, P, plan, pmax, us=None):
     return right + left
 
 
-def base_from_profile(P, step=2, name='base', material='primary', us=None, angle=45):
+def base_from_profile(P, step=2, name='base', material='primary', us=None, angle=45, relax=0):
     lv = P['levels'][::step]
     if lv[-1] is not P['levels'][-1]:
         lv.append(P['levels'][-1])
@@ -57,6 +57,9 @@ def base_from_profile(P, step=2, name='base', material='primary', us=None, angle
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     o = link(bpy.data.objects.new(name, me))
     o.data.materials.append(mat(material))
+    if relax:
+        m = o.modifiers.new('relax', 'SMOOTH'); m.factor = 0.5; m.iterations = relax
+        apply_mods(o)
     smooth(o, angle)
     return o
 
@@ -300,7 +303,37 @@ def helm7(P):
     return cleanup(parts, names=('s1', 's2', 'base'))
 
 
-BUILDS = {'helm3': ('refs/helm3_profile.json', helm3), 'helm5': ('refs/helm5_profile.json', helm5), 'helm7': ('refs/helm7_profile.json', helm7)}
+def helm8(P):
+    """SpartanHelm8 (bulb): a large bulging visor that is part of the measured shell, ringed by a dark
+    frame; grey crown stripe; olive rear side shells with an inset dark panel; side pod; chin block."""
+    parts = []
+    base = base_from_profile(P, relax=6)
+    under, s1, s2, s3 = layers(base, 0.007, 0.014, 0.022)
+    s1.data.materials.clear(); s1.data.materials.append(mat('dark'))
+    VIS = [(-0.08, 0.062), (0.08, 0.062), (0.1, 0.1), (0.13, 0.086), (0.15, 0.04), (0.152, -0.04), (0.13, -0.09), (0.1, -0.114),
+           (0.062, -0.1), (-0.062, -0.1), (-0.1, -0.114), (-0.13, -0.09), (-0.152, -0.04), (-0.15, 0.04), (-0.13, 0.086), (-0.1, 0.1)]
+    VSIDE = [(-BIG, -BIG), (-0.07, -BIG), (-0.058, -0.1), (-0.026, -0.04), (-0.022, 0.04), (-0.06, 0.092), (-0.09, 0.14), (-BIG, 0.14)]
+    vis = carve(s2, VIS, 'XZ', -BIG, 0.02, 'visor', 'visor', also=[(VSIDE, 'YZ', -BIG, BIG)], bevel=0.004)
+    parts += [under, s1, vis]
+    VG = (grow(VIS, 0.014), 'XZ', -BIG, 0.02)
+    SIDE = [(-0.04, -BIG), (BIG, -BIG), (BIG, BIG), (0.0, BIG), (-0.05, 0.13), (0.0, 0.05), (-0.01, -0.04), (-0.05, -0.11)]
+    INSET = ([(0.005, -0.09), (0.14, -0.09), (0.14, -0.02), (0.005, -0.02)], 'YZ', -BIG, BIG)
+    sides = carve(s2, SIDE, 'YZ', -BIG, BIG, 'side', limit=0.5, subtract=[VG, INSET])
+    if sides:
+        other = sides.copy(); other.data = sides.data.copy(); link(other)
+        bisect_keep(sides, (0.074, 0, 0), (1, 0, 0)); bisect_keep(other, (-0.074, 0, 0), (-1, 0, 0))
+        parts += [sides, other]
+    for sg in (1, -1):
+        pod = mirror_xz([(0.1, -BIG), (BIG, -BIG), (BIG, BIG), (0.1, BIG)], sg)
+        parts.append(carve(s3, [(-0.026, -0.004), (0.086, -0.004), (0.086, 0.066), (-0.026, 0.066)], 'YZ', -BIG, BIG, 'pod', 'secondary',
+                           also=[(pod, 'XY', -BIG, BIG)], bevel=0.004))
+    parts.append(carve(s3, [(-0.068, -BIG), (0.068, -BIG), (0.068, BIG), (-0.068, BIG)], 'XY', 0.112, BIG, 'crown', 'secondary', limit=0.5,
+                       subtract=[VG]))
+    parts.append(carve(s3, [(-0.062, -0.104), (0.062, -0.104), (0.07, -0.175), (-0.07, -0.175)], 'XZ', -BIG, -0.07, 'chin', 'secondary'))
+    return cleanup(parts, names=('s1', 's2', 'base'))
+
+
+BUILDS = {'helm3': ('refs/helm3_profile.json', helm3), 'helm5': ('refs/helm5_profile.json', helm5), 'helm7': ('refs/helm7_profile.json', helm7), 'helm8': ('refs/helm8_profile.json', helm8)}
 
 
 def ortho_colour(out_dir, prefix, size=0.46, res=420):
