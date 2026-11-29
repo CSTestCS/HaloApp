@@ -20,11 +20,15 @@ def interp(arr, t):
     return arr[i] * (1 - f) + arr[i + 1] * f
 
 
-def ring(lv, P, plan, pmax):
+U_COARSE = [0.0, 0.02, 0.07, 0.16, 0.3, 0.45, 0.6, 0.75, 0.88, 0.97, 1.0]
+U_MID = [0.0, 0.012, 0.04, 0.09, 0.15, 0.23, 0.32, 0.42, 0.52, 0.62, 0.72, 0.81, 0.89, 0.95, 0.99, 1.0]
+
+
+def ring(lv, P, plan, pmax, us=None):
     f, b, w = lv['front'], lv['back'], lv['half']
     yc = CENTER * P['L']
     right = []
-    for u in U:
+    for u in (us or U):
         y = (f + (b - f) * u) - yc
         x = w * interp(plan, u) / pmax
         right.append((x, y))
@@ -32,12 +36,12 @@ def ring(lv, P, plan, pmax):
     return right + left
 
 
-def base_from_profile(P, step=2, name='base', material='primary'):
+def base_from_profile(P, step=2, name='base', material='primary', us=None, angle=45):
     lv = P['levels'][::step]
     if lv[-1] is not P['levels'][-1]:
         lv.append(P['levels'][-1])
     plan, pmax = P['plan'], P['planMax']
-    rings = [(Z0 + l['z'], ring(l, P, plan, pmax)) for l in lv]
+    rings = [(Z0 + l['z'], ring(l, P, plan, pmax, us)) for l in lv]
     bm = bmesh.new()
     vs = [[bm.verts.new((x, y, z)) for (x, y) in r] for (z, r) in rings]
     n = len(vs[0])
@@ -53,7 +57,7 @@ def base_from_profile(P, step=2, name='base', material='primary'):
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
     o = link(bpy.data.objects.new(name, me))
     o.data.materials.append(mat(material))
-    smooth(o, 45)
+    smooth(o, angle)
     return o
 
 
@@ -185,7 +189,86 @@ def helm3(P):
     return parts
 
 
-BUILDS = {'helm3': ('refs/helm3_profile.json', helm3)}
+def layers(base, *ts):
+    out = [shell_layer(base, -0.008, 0.0, 'under', 'dark')] + [shell_layer(base, 0.0, t, f's{i}') for i, t in enumerate(ts)]
+    for L in out:
+        plane_cut(L, (0, 0, -0.158), (0, 0, -1))
+    return out
+
+
+def visor_from(base, V, depth=0.9):
+    inner = scaled_copy(base, depth, name='vin')
+    vis = shell_layer(inner, 0.0, 0.006, 'visor', 'visor')
+    bpy.data.objects.remove(inner, do_unlink=True)
+    cut(vis, prism(grow(V, 0.012), 'XZ', -BIG, -0.02), 'INTERSECT')
+    smooth(vis, 50)
+    return vis
+
+
+def mirror_xz(pts, s):
+    q = [(s * x, z) for (x, z) in pts]
+    return q if s > 0 else q[::-1]
+
+
+def cleanup(parts, names=('s0', 's1', 's2', 's3', 'base')):
+    for n in names:
+        o = bpy.data.objects.get(n)
+        if o: bpy.data.objects.remove(o, do_unlink=True)
+    parts = [p for p in parts if p]
+    for p in parts:
+        apply_mods(p)
+    return parts
+
+
+def helm5(P):
+    """SpartanHelm5 (breaker): boxy olive shell over a dark core. Dark crown strip on top,
+    olive upper band carrying the forward brow, a narrow visor slot, a mid band running
+    to the back, big slanted cheek blocks, a chin block and a dark lower back."""
+    parts = []
+    base = base_from_profile(P, step=3, us=U_MID, angle=34)
+    under, s1, s2, s3 = layers(base, 0.006, 0.014, 0.022)
+    for L in (s1,):
+        L.data.materials.clear(); L.data.materials.append(mat('dark'))
+    V = [(-0.105, 0.022), (0.105, 0.022), (0.1, -0.012), (0.076, -0.032), (-0.076, -0.032), (-0.1, -0.012)]
+    cut(under, prism(grow(V, 0.006), 'XZ', -BIG, -0.03), 'DIFFERENCE')
+    cut(s1, prism(grow(V, 0.008), 'XZ', -BIG, -0.03), 'DIFFERENCE')
+    parts += [under, s1, visor_from(base, V, 0.975)]
+    Vg = grow(V, G)
+    STRIP = ([(-0.094, -0.14), (0.094, -0.14), (0.094, 0.16), (-0.094, 0.16)], 'XY', 0.108, BIG)
+    # upper band: forehead + brow + sides, up to the dark crown strip
+    UPPER = [(-BIG, 0.035), (-0.035, 0.035), (0.055, 0.084), (BIG, 0.084), (BIG, 0.112), (0.13, 0.15), (0.0, 0.143), (-0.13, 0.11), (-BIG, 0.1)]
+    for sg in (1, -1):
+        half = mirror_xz([(0.094, -BIG), (BIG, -BIG), (BIG, BIG), (0.094, BIG)], sg)
+        parts.append(carve(s2, UPPER, 'YZ', -BIG, BIG, 'upperSide', limit=0.5, also=[(half, 'XY', -BIG, BIG)],
+                           subtract=[(Vg, 'XZ', -BIG, -0.05)]))
+    parts.append(carve(s2, [(-0.096, -BIG), (0.096, -BIG), (0.096, -0.12), (-0.096, -0.12)], 'XY', 0.035, 0.118, 'upperFront',
+                       subtract=[(Vg, 'XZ', -BIG, -0.05)]))
+    parts.append(carve(s2, [(-0.096, 0.15), (0.096, 0.15), (0.096, BIG), (-0.096, BIG)], 'XY', 0.084, BIG, 'upperBack'))
+    # forehead block with a dark slot, raised above the band
+    tb = carve(s3, [(-0.042, 0.048), (0.042, 0.048), (0.038, 0.118), (-0.038, 0.118)], 'XZ', -BIG, -0.06, 'brow')
+    if tb:
+        cut(tb, prism([(-0.033, 0.062), (0.033, 0.062), (0.033, 0.076), (-0.033, 0.076)], 'XZ', -BIG, -0.1), 'DIFFERENCE')
+        parts.append(tb)
+    # raised side facet on the upper band (the lit wedge in the side view)
+    for sg in (1, -1):
+        half = mirror_xz([(0.1, -BIG), (BIG, -BIG), (BIG, BIG), (0.1, BIG)], sg)
+        parts.append(carve(s3, [(-0.03, 0.04), (0.05, 0.1), (0.15, 0.1), (0.17, 0.115), (0.12, 0.13), (-0.02, 0.105), (-0.1, 0.08)],
+                           'YZ', -BIG, BIG, 'facet', also=[(half, 'XZ', -BIG, BIG)]))
+    # mid band running round the sides and back
+    parts.append(carve(s2, [(-0.06, 0.0), (BIG, 0.0), (BIG, 0.036), (-0.06, 0.036)], 'YZ', -BIG, BIG, 'mid', limit=0.5,
+                       subtract=[(grow(V, 0.02), 'XZ', -BIG, -0.04)]))
+    # stepped cheeks: an upper plate angled up toward the brow and a lower block below it
+    for sg in (1, -1):
+        up = mirror_xz([(0.056, -0.036), (0.1, -0.026), (0.168, -0.018), (0.168, -0.082), (0.056, -0.09)], sg)
+        lo = mirror_xz([(0.052, -0.1), (0.15, -0.092), (0.17, -0.11), (0.15, -0.162), (0.052, -0.162)], sg)
+        sd = [(-BIG, -0.028), (-0.12, -0.034), (0.045, -0.002), (0.05, -0.125), (-0.12, -0.168), (-BIG, -0.17)]
+        parts.append(carve(s3, up, 'XZ', -BIG, BIG, 'cheekUp', also=[(sd, 'YZ', -BIG, BIG)]))
+        parts.append(carve(s2, lo, 'XZ', -BIG, BIG, 'cheekLo', also=[(sd, 'YZ', -BIG, BIG)]))
+    parts.append(carve(s3, [(-0.038, -0.05), (0.038, -0.05), (0.038, -0.17), (-0.038, -0.17)], 'XZ', -BIG, -0.06, 'chin'))
+    return cleanup(parts, names=('s1', 's2', 'base'))
+
+
+BUILDS = {'helm3': ('refs/helm3_profile.json', helm3), 'helm5': ('refs/helm5_profile.json', helm5)}
 
 
 def ortho_colour(out_dir, prefix, size=0.46, res=420):

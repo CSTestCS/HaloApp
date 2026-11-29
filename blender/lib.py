@@ -324,7 +324,7 @@ def preview(path, cam_pos=(0.45, -0.55, 0.12), target=(0, 0, 0.01), res=420, sam
     d = Vector(target) - Vector(cam_pos)
     cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
     sc.camera = cam
-    for (rot, e, col) in [((50, 10, 40), 3.5, (1, 0.97, 0.9)), ((70, 0, -140), 2.5, (0.6, 0.85, 1.0)), ((-30, 0, 180), 1.5, (0.8, 0.9, 1))]:
+    for (rot, e, col) in [((50, 10, 40), 2.2, (1, 0.97, 0.9)), ((70, 0, -140), 1.4, (0.6, 0.85, 1.0)), ((-30, 0, 180), 0.9, (0.8, 0.9, 1))]:
         l = link(bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')))
         l.data.energy = e; l.data.color = col
         l.rotation_euler = [math.radians(a) for a in rot]
@@ -408,12 +408,18 @@ def carve(lay, pts, plane, a, b, name, material='primary', subtract=None, bevel=
             c = prism(sp, spl, sa, sb); m.object = c
             bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=m.name)
             bpy.data.objects.remove(c, do_unlink=True)
-        if not _too_big(o, limit):
+        if len(o.data.vertices) and not _too_big(o, limit):
+            break
+        if solver == 'FAST' and len(o.data.vertices) == 0:
             break
         bpy.data.objects.remove(o, do_unlink=True)
         o = None
-    if o is None or len(o.data.vertices) == 0:
+    if o is None:
+        print('CARVE FAILED', name)
+        return None
+    if len(o.data.vertices) == 0:
         bpy.data.objects.remove(o, do_unlink=True)
+        print('CARVE EMPTY', name)
         return None
     finish(o, bevel, 2, 30)
     return o
