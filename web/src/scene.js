@@ -4,8 +4,9 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { makeMaterials, applyFinish, plane } from './parts.js';
 import { buildSpartan, applySpartan } from './spartan.js';
 import { buildElite, applyElite } from './elite.js';
-import { SPECIES, FINISHES, findItem, color } from './catalog.js';
+import { SPECIES, FINISHES, EFFECTS, findItem, color } from './catalog.js';
 import { emblemCanvas } from './emblem.js';
+import { applyPose, SPARTAN_POSES, ELITE_POSES } from './poses.js';
 
 const QUALITY = {
   low: { ratio: 1, aa: false, fps: 30 },
@@ -136,11 +137,19 @@ export class Stage {
     this.yaw = 0.35; this.yawVel = 0;
     this.turn.add(built.root);
     this.applyAll();
-    // ground the feet
-    built.root.position.y = 0;
-    built.root.updateMatrixWorld(true);
-    const bb = new THREE.Box3().setFromObject(built.root);
-    built.root.position.y = -bb.min.y;
+  }
+
+  pose(id) {
+    const list = this.species === 'elite' ? ELITE_POSES : SPARTAN_POSES;
+    const p = list.find((x) => x.id === id) || list[0];
+    const root = this.char.root;
+    root.position.y = 0;
+    root.updateMatrixWorld(true);
+    applyPose(this.char.rig, this.species, p);
+    // ground whatever is lowest (feet, knee or fist)
+    root.updateMatrixWorld(true);
+    const bb = new THREE.Box3().setFromObject(root);
+    root.position.y = -bb.min.y;
   }
 
   applyAll() { this.update(this.cfg, null); }
@@ -164,13 +173,14 @@ export class Stage {
       M.skin.color.set(sk.hex);
       this.prismatic = false;
     }
-    const structural = !changed || !['primary', 'secondary', 'finish', 'visor', 'energy', 'skin', 'effect', 'emblem'].includes(changed);
+    const structural = !changed || !['primary', 'secondary', 'finish', 'visor', 'energy', 'skin', 'effect', 'emblem', 'pose'].includes(changed);
     let pos;
     if (structural) {
       pos = this.species === 'elite' ? applyElite(this.char.rig, cfg, M, changed) : applySpartan(this.char.rig, cfg, M, changed);
     }
     this.updateEmblem(cfg);
     if (changed === 'effect' || !changed) this.setEffect(cfg.effect);
+    if (changed === 'pose' || !changed) this.pose(cfg.pose);
   }
 
   updateEmblem(cfg) {
@@ -194,7 +204,9 @@ export class Stage {
   setEffect(id) {
     if (this.effect) { this.scene.remove(this.effect.obj); this.effect.dispose(); this.effect = null; }
     if (!id || id === 'none') return;
-    this.effect = makeEffect(id, this.species === 'elite' ? 2.4 : 2.0);
+    const item = EFFECTS.find((e) => e.id === id);
+    const h = this.species === 'elite' ? 2.3 : 2.0;
+    this.effect = item && item.fx ? makeFx(item.fx, h) : makeEffect(id, h);
     this.scene.add(this.effect.obj);
   }
 
@@ -203,8 +215,15 @@ export class Stage {
     const set = FOCUS[this.species] || FOCUS.spartan;
     const f = set[name] || set.full;
     this.camTarget = { look: f[0], dist: f[1], h: f[2] };
+    this.focusName = name;
     this.yawTarget = FOCUS_YAW[name] !== undefined ? FOCUS_YAW[name] : (name === 'full' ? null : (this.species === 'elite' && name === 'head' ? 1.0 : 0.25));
     this.zoom = 1;
+  }
+
+  focusBone() {
+    if (!this.char || !this.focusName || this.focusName === 'full') return null;
+    const r = this.char.rig;
+    return { head: r.head, chest: r.chest, shoulderL: r.armL, shoulderR: r.armR, arms: r.elbowL, legs: r.pelvis }[this.focusName] || null;
   }
 
   setPan(px) { this.panX = px; }
@@ -235,9 +254,18 @@ export class Stage {
     const k = Math.min(1, dt * 4.5);
     for (const key of ['look', 'dist', 'h']) this.camCur[key] += (this.camTarget[key] - this.camCur[key]) * k;
     const dist = this.camCur.dist * this.zoom;
-    this.camera.position.set(0, this.camCur.h + (dist - this.camCur.dist) * 0.1, dist);
-    this.lookAt.set(0, this.camCur.look, 0);
-    this.camera.lookAt(this.lookAt);
+    // follow the focused body part, wherever the pose puts it
+    const bone = this.focusBone();
+    const want = this._want || (this._want = new THREE.Vector3());
+    if (bone) {
+      bone.getWorldPosition(want);
+      want.y += this.focusName === 'chest' ? (this.species === 'elite' ? 0.0 : 0.33) : 0;
+      if (this.focusName === 'legs') { want.y *= 0.55; }
+    } else want.set(0, this.camCur.look, 0);
+    if (!this._look) this._look = want.clone();
+    this._look.lerp(want, k);
+    this.camera.position.set(this._look.x, this._look.y + (this.camCur.h - this.camCur.look) + (dist - this.camCur.dist) * 0.1, this._look.z + dist);
+    this.camera.lookAt(this._look);
     // shift framing so the model is centred in the free space between panels
     const w = window.innerWidth, h = window.innerHeight;
     if (this.panX) this.camera.setViewOffset(w, h, -this.panX, 0, w, h); else this.camera.clearViewOffset();
@@ -381,5 +409,66 @@ function makeEffect(id, height) {
       pg.attributes.position.needsUpdate = true;
     };
   }
+  return { obj, tick, dispose: () => disposables.forEach((d) => d.dispose()) };
+}
+
+// Generic, data-driven particle effects: [mode, color, count, size, speed]
+function makeFx([mode, col, N, size, speed], height) {
+  const obj = new THREE.Group();
+  const tex = spriteTex();
+  const disposables = [tex];
+  if (mode === 'pulse') {
+    const rings = [];
+    for (let i = 0; i < N; i++) {
+      const m = new THREE.MeshBasicMaterial({ color: col, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+      const g = new THREE.RingGeometry(0.95, 1.0, 64); disposables.push(m, g);
+      const r = new THREE.Mesh(g, m); r.rotation.x = -Math.PI / 2; r.position.y = 0.01; obj.add(r); rings.push(r);
+    }
+    return { obj, dispose: () => disposables.forEach((d) => d.dispose()), tick: (t) => rings.forEach((r, i) => { const p = (t * speed + i / N) % 1; r.scale.setScalar(0.2 + p * 1.6); r.material.opacity = (1 - p) * 0.8; }) };
+  }
+  const geo = new THREE.BufferGeometry(); disposables.push(geo);
+  const pos = new Float32Array(N * 3);
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const rainbow = col === 'rainbow';
+  if (rainbow) {
+    const c = new Float32Array(N * 3); const tmp = new THREE.Color();
+    for (let i = 0; i < N; i++) { tmp.setHSL(Math.random(), 0.9, 0.6); c.set([tmp.r, tmp.g, tmp.b], i * 3); }
+    geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  }
+  const mat = new THREE.PointsMaterial({ color: rainbow ? 0xffffff : col, vertexColors: rainbow, size, map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+  disposables.push(mat);
+  const pts = new THREE.Points(geo, mat); obj.add(pts);
+  const seed = Array.from({ length: N }, () => [Math.random(), Math.random() * Math.PI * 2, Math.random(), Math.random()]);
+  let col2 = null;
+  if (mode === 'aura') {
+    const c = document.createElement('canvas'); c.width = 32; c.height = 128;
+    const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 128, 0, 0);
+    gr.addColorStop(0, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 128);
+    const t2 = new THREE.CanvasTexture(c);
+    const m = new THREE.MeshBasicMaterial({ map: t2, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const cg = new THREE.CylinderGeometry(0.6, 0.75, height * 1.1, 32, 1, true); disposables.push(t2, m, cg);
+    col2 = new THREE.Mesh(cg, m); col2.position.y = height * 0.55; obj.add(col2);
+  }
+  const tick = (t) => {
+    for (let i = 0; i < N; i++) {
+      const [a0, ang, b0, c0] = seed[i];
+      let x, y, z;
+      switch (mode) {
+        case 'rise': { const l = (t * speed * (0.6 + c0) + a0) % 1; const r = 0.15 + b0 * 0.45; x = Math.cos(ang + l) * r; z = Math.sin(ang + l) * r; y = l * height * 1.3; break; }
+        case 'fall': { const l = 1 - ((t * speed * (0.6 + c0) + a0) % 1); const r = 0.2 + b0 * 0.9; x = Math.cos(ang) * r + Math.sin(t + i) * 0.05; z = Math.sin(ang) * r; y = l * height * 1.4; break; }
+        case 'orbit': { const aa = ang + t * speed * (0.5 + c0); const r = 0.5 + b0 * 0.3; x = Math.cos(aa) * r; z = Math.sin(aa) * r; y = 0.1 + a0 * height + Math.sin(t * 1.3 + ang * 3) * 0.1; break; }
+        case 'helix': { const l = (t * speed * 0.3 + a0) % 1; const aa = l * Math.PI * 6 + (i % 2) * Math.PI + t * speed; x = Math.cos(aa) * 0.55; z = Math.sin(aa) * 0.55; y = l * height * 1.2; break; }
+        case 'swarm': { x = Math.sin(t * speed * (0.7 + c0) + ang) * (0.4 + b0 * 0.5); z = Math.cos(t * speed * (0.6 + b0) + ang * 2) * (0.4 + c0 * 0.4); y = 0.2 + a0 * height + Math.sin(t * speed + i) * 0.15; break; }
+        case 'vortex': { const l = (t * speed * 0.25 + a0) % 1; const aa = ang + t * speed * 3; const r = 0.2 + l * 0.8; x = Math.cos(aa) * r; z = Math.sin(aa) * r; y = l * height * 1.3; break; }
+        case 'flicker': { const k = Math.floor(t * 14 + a0 * 40); const h = Math.abs(Math.sin(k * 12.9898 + i * 78.233)) % 1; x = Math.cos(h * 40) * 0.32; z = Math.sin(h * 40) * 0.26; y = 0.1 + ((h * 7.13) % 1) * height; break; }
+        case 'crown': { const aa = ang + t * speed; x = Math.cos(aa) * 0.3; z = Math.sin(aa) * 0.3; y = height + 0.05 + Math.sin(aa * 3 + t * 2) * 0.03; break; }
+        case 'aura': default: { const l = (t * 0.35 + a0) % 1; x = Math.cos(ang) * 0.6; z = Math.sin(ang) * 0.6; y = l * height * 1.1; }
+      }
+      pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
+    }
+    geo.attributes.position.needsUpdate = true;
+    if (mode === 'flicker') mat.opacity = 0.5 + Math.random() * 0.5;
+    if (col2) col2.material.opacity = 0.4 + Math.sin(t * 3) * 0.15;
+  };
   return { obj, tick, dispose: () => disposables.forEach((d) => d.dispose()) };
 }

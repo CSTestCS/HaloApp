@@ -93,7 +93,7 @@ export function premiumCount(species, cfg) {
 }
 
 export function configHash(species, cfg) {
-  const keys = Object.keys(cfg).sort();
+  const keys = Object.keys(cfg).filter((k) => k !== 'pose').sort();
   return species + '|' + keys.map((k) => `${k}=${cfg[k]}`).join(';');
 }
 

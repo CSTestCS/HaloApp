@@ -29,6 +29,7 @@ async function boot() {
   try { await document.fonts.load('600 14px Rajdhani'); await document.fonts.load('700 14px Oxanium'); } catch (e) { /* ignore */ }
   bootProgress(0.4);
   stage = new Stage($('stage'), profile.settings.quality);
+  window.__stage = stage; window.__SPECIES = SPECIES; window.__EXTRA = { EMBLEM_FG, EMBLEM_BG };
   bootProgress(0.7);
   loadSpecies(species, profile.last[species]);
   bootProgress(1);

@@ -293,14 +293,65 @@ export function makeMaterials() {
   return m;
 }
 
+const patternCache = {};
+function rnd(seed) { let x = seed; return () => { x = (x * 16807) % 2147483647; return x / 2147483647; }; }
+const g2 = (v) => `rgb(${v},${v},${v})`;
+const PATTERNS = {
+  brushed(g, n, r) { g.fillStyle = g2(225); g.fillRect(0, 0, n, n); for (let i = 0; i < 500; i++) { g.fillStyle = g2(180 + r() * 75 | 0); g.fillRect(0, r() * n, n, 1); } },
+  tiles(g, n) { g.fillStyle = g2(245); g.fillRect(0, 0, n, n); g.fillStyle = g2(120); for (let i = 0; i < n; i += 32) { g.fillRect(i, 0, 2, n); g.fillRect(0, i, n, 2); } },
+  scratches(g, n, r) {
+    g.fillStyle = g2(220); g.fillRect(0, 0, n, n);
+    for (let i = 0; i < 160; i++) { g.strokeStyle = r() > 0.5 ? g2(255) : g2(110); g.lineWidth = r() * 1.5 + 0.5; g.beginPath(); const x = r() * n, y = r() * n; g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 60, y + (r() - 0.5) * 60); g.stroke(); }
+    for (let i = 0; i < 20; i++) { g.fillStyle = 'rgba(40,30,20,0.35)'; g.beginPath(); g.arc(r() * n, r() * n, r() * 14 + 3, 0, 7); g.fill(); }
+  },
+  rust(g, n, r) { g.fillStyle = g2(210); g.fillRect(0, 0, n, n); for (let i = 0; i < 90; i++) { const c = ['rgba(140,70,30,0.5)', 'rgba(90,45,20,0.5)', 'rgba(170,95,45,0.4)'][i % 3]; g.fillStyle = c; g.beginPath(); g.arc(r() * n, r() * n, r() * 22 + 4, 0, 7); g.fill(); } },
+  camo(g, n, r) { blobs(g, n, r, [g2(255), g2(170), g2(95), g2(60)], 26); },
+  camo2(g, n, r) { blobs(g, n, r, ['rgb(255,250,235)', 'rgb(225,205,170)', 'rgb(190,165,125)'], 30); },
+  arctic(g, n, r) { blobs(g, n, r, [g2(255), g2(225), g2(175)], 22); },
+  urban(g, n, r) { g.fillStyle = g2(230); g.fillRect(0, 0, n, n); for (let i = 0; i < 70; i++) { g.fillStyle = [g2(150), g2(90), g2(255)][i % 3]; g.fillRect(r() * n, r() * n, r() * 50 + 10, r() * 30 + 8); } },
+  digital(g, n, r) { const c = [g2(255), g2(185), g2(120), g2(70)]; for (let y = 0; y < n; y += 8) for (let x = 0; x < n; x += 8) { g.fillStyle = c[Math.min(3, (Math.sin(x * 0.05) + Math.cos(y * 0.07) + r() * 1.6 + 2) | 0)]; g.fillRect(x, y, 8, 8); } },
+  tiger(g, n, r) { g.fillStyle = g2(240); g.fillRect(0, 0, n, n); g.fillStyle = g2(55); for (let i = 0; i < 18; i++) { const y = r() * n; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= n; x += 16) g.lineTo(x, y + Math.sin(x * 0.05 + i) * 10 + (r() - 0.5) * 6); for (let x = n; x >= 0; x -= 16) g.lineTo(x, y + 6 + Math.sin(x * 0.05 + i) * 6); g.fill(); } },
+  hex(g, n) { g.fillStyle = g2(235); g.fillRect(0, 0, n, n); g.strokeStyle = g2(110); g.lineWidth = 2; const R = 14; for (let y = 0; y < n + R; y += R * 1.5) for (let x = 0; x < n + R; x += R * 1.732) { const cx = x + ((y / (R * 1.5)) % 2 ? R * 0.866 : 0); g.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; g.lineTo(cx + Math.cos(a) * R, y + Math.sin(a) * R); } g.closePath(); g.stroke(); } },
+  hazard(g, n) { g.fillStyle = g2(255); g.fillRect(0, 0, n, n); g.fillStyle = g2(40); for (let i = -n; i < n * 2; i += 48) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 24, 0); g.lineTo(i + 24 - n, n); g.lineTo(i - n, n); g.fill(); } },
+  circuit(g, n, r) { g.fillStyle = g2(150); g.fillRect(0, 0, n, n); g.strokeStyle = g2(255); g.fillStyle = g2(255); g.lineWidth = 2; for (let i = 0; i < 40; i++) { let x = (r() * 16 | 0) * 16, y = (r() * 16 | 0) * 16; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { if (r() > 0.5) x += (r() > 0.5 ? 1 : -1) * 32; else y += (r() > 0.5 ? 1 : -1) * 32; g.lineTo(x, y); } g.stroke(); g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill(); } },
+  scales(g, n) { g.fillStyle = g2(120); g.fillRect(0, 0, n, n); for (let y = -16; y < n + 16; y += 14) for (let x = -16; x < n + 16; x += 20) { const cx = x + ((y / 14) % 2 ? 10 : 0); const gr = g.createRadialGradient(cx, y - 4, 2, cx, y, 14); gr.addColorStop(0, g2(255)); gr.addColorStop(1, g2(140)); g.fillStyle = gr; g.beginPath(); g.arc(cx, y, 12, 0, Math.PI); g.fill(); } },
+  damascus(g, n) { const img = g.createImageData(n, n); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = Math.sin((x + Math.sin(y * 0.06) * 30 + Math.sin(x * 0.03) * 20) * 0.25); const c = 170 + v * 80; const o = (y * n + x) * 4; img.data[o] = img.data[o + 1] = img.data[o + 2] = c; img.data[o + 3] = 255; } g.putImageData(img, 0, 0); },
+  hammered(g, n, r) { g.fillStyle = g2(210); g.fillRect(0, 0, n, n); for (let i = 0; i < 160; i++) { const x = r() * n, y = r() * n, R = r() * 10 + 6; const gr = g.createRadialGradient(x - R * 0.3, y - R * 0.3, 1, x, y, R); gr.addColorStop(0, g2(255)); gr.addColorStop(1, 'rgba(120,120,120,0)'); g.fillStyle = gr; g.beginPath(); g.arc(x, y, R, 0, 7); g.fill(); } },
+  cracks(g, n, r) { g.fillStyle = g2(90); g.fillRect(0, 0, n, n); g.strokeStyle = g2(30); g.lineWidth = 2; for (let i = 0; i < 30; i++) { let x = r() * n, y = r() * n; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (r() - 0.5) * 40; y += (r() - 0.5) * 40; g.lineTo(x, y); } g.stroke(); } },
+};
+function blobs(g, n, r, cols, size) {
+  g.fillStyle = cols[0]; g.fillRect(0, 0, n, n);
+  for (let c = 1; c < cols.length; c++) for (let i = 0; i < 26; i++) {
+    g.fillStyle = cols[c]; const x = r() * n, y = r() * n;
+    for (let k = 0; k < 4; k++) { g.beginPath(); g.ellipse(x + (r() - 0.5) * size, y + (r() - 0.5) * size, r() * size + 6, r() * size * 0.6 + 5, r() * 3, 0, 7); g.fill(); }
+  }
+}
+function patternTex(name) {
+  if (patternCache[name]) return patternCache[name];
+  const t = canvasTex(256, (g, n) => PATTERNS[name](g, n, rnd(name.length * 7919 + 13)), 2);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return (patternCache[name] = t);
+}
+let veins;
+function veinTex() {
+  if (veins) return veins;
+  veins = canvasTex(256, (g, n) => {
+    const r = rnd(99); g.fillStyle = '#000'; g.fillRect(0, 0, n, n); g.strokeStyle = '#fff'; g.lineWidth = 2;
+    for (let i = 0; i < 30; i++) { let x = r() * n, y = r() * n; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (r() - 0.5) * 40; y += (r() - 0.5) * 40; g.lineTo(x, y); } g.stroke(); }
+  }, 2);
+  return veins;
+}
+
 export function applyFinish(mats, finish) {
   for (const k of ['primary', 'secondary']) {
     const mat = mats[k];
     mat.metalness = finish.metal;
     mat.roughness = finish.rough;
-    mat.map = finish.carbon ? mats._carbon : null;
-    mat.roughnessMap = finish.id === 'chrome' || finish.id === 'polished' ? null : mats._wear;
+    mat.map = finish.carbon ? mats._carbon : finish.pattern ? patternTex(finish.pattern) : null;
+    mat.roughnessMap = finish.rough < 0.3 || finish.pattern ? null : mats._wear;
     mat.envMapIntensity = finish.id === 'chrome' ? 1.6 : 1.0;
+    if (finish.pattern === 'cracks') { mat.emissive.set(0xff5a1a); mat.emissiveMap = veinTex(); mat.emissiveIntensity = 1.4; }
+    else { mat.emissive.set(0x000000); mat.emissiveMap = null; }
     mat.needsUpdate = true;
   }
 }

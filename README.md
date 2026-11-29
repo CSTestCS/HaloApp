@@ -6,14 +6,15 @@ A 3D military sci-fi armor customizer for Android, built for the **B130DL (Andro
 
 ## Install on the phone
 
-1. Copy `dist/Armory-v1.2.apk` to the phone. You can download it from GitHub in the phone's browser, or copy it over USB.
+1. Copy `dist/Armory-v1.3.apk` to the phone. You can download it from GitHub in the phone's browser, or copy it over USB.
 2. Open the APK. If Android blocks it, allow the prompt: **Settings → Apps → Special app access → Install unknown apps → (your browser / Files app) → Allow**.
 3. Launch **Armory**. It runs in landscape.
 
 ## How it plays
 
 - **Two species tabs:** SPARTAN (armored super-soldier) and ELITE (tall alien warrior with digitigrade legs and glowing energy armor).
-- **Slots.** Spartan: helmet, visor, chest, left and right shoulder, wrist, utility, knees. Elite: helmet, harness, shoulders, gauntlets, greaves, energy color, hide tone. Both species also have armor finish, armor effect, primary and secondary colors, and a two-layer emblem.
+- **Slots.** Spartan: helmet, visor, chest, left and right shoulder, wrist, utility, knees. Elite: helmet, harness, shoulders, gauntlets, greaves, energy color, hide tone. Both species also have armor finish (including camo and patterned finishes), armor effect, 44 primary and secondary colors, and a two-layer emblem (32 icons, 28 shapes). Every gear category has 23 to 28 options.
+- **Poses.** 20 Spartan poses and 15 Elite poses, all free. Each pose sets hand and foot positions and a two-bone solver bends the elbows and knees to match. The pose is saved with the character but doesn't count toward the credit reward.
 - **Shop.** Locked items show a price. Tap a locked item to preview it on your character, then tap **PURCHASE** to unlock it with credits. Leaving a slot reverts anything you previewed but didn't buy.
 - **Earning credits.** **SAVE** a custom character to earn **300 CR + 50 CR for every premium item equipped**. Each unique loadout pays out once, so re-saving an unchanged character pays nothing. Change something to earn again.
 - **Rank.** Lifetime credits raise your rank from Recruit to General.
@@ -32,6 +33,7 @@ web/       3D app source (three.js, plain JS) + build script
   src/spartan.js   procedural Spartan model + armor pieces
   src/elite.js     procedural Elite model + armor pieces
   src/scene.js     renderer, lighting, platform, camera, armor effects
+  src/poses.js     pose library + two-bone IK solver
   src/main.js      menus, shop, save/load flow
 android/   Native wrapper (full-screen WebView + SharedPreferences storage)
 dist/      Prebuilt, signed APK

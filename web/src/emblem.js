@@ -6,6 +6,10 @@ function poly(ctx, pts) {
   ctx.closePath();
 }
 
+function reg(ctx, n, r, off) { const p = []; for (let i = 0; i < n; i++) { const a = off + (i * Math.PI * 2) / n; p.push([64 + Math.cos(a) * r, 64 + Math.sin(a) * r]); } poly(ctx, p); }
+function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+function cut(c, fn) { c.globalCompositeOperation = 'destination-out'; fn(); c.globalCompositeOperation = 'source-over'; }
+
 function star(ctx, cx, cy, r1, r2, n) {
   const pts = [];
   for (let i = 0; i < n * 2; i++) {
@@ -31,6 +35,26 @@ const BG = {
   square(c) { c.fillRect(10, 10, 108, 108); },
   burst(c) { star(c, 64, 64, 62, 40, 12); c.fill(); },
   ring(c) { c.beginPath(); c.arc(64, 64, 58, 0, Math.PI * 2); c.arc(64, 64, 44, 0, Math.PI * 2, true); c.fill(); },
+  octagon(c) { reg(c, 8, 60, Math.PI / 8); c.fill(); },
+  triangle(c) { poly(c, [[64, 6], [122, 112], [6, 112]]); c.fill(); },
+  invtri(c) { poly(c, [[6, 16], [122, 16], [64, 122]]); c.fill(); },
+  pentagon(c) { reg(c, 5, 60, -Math.PI / 2); c.fill(); },
+  star4(c) { star(c, 64, 64, 62, 22, 4); c.fill(); },
+  star6(c) { star(c, 64, 64, 62, 36, 6); c.fill(); },
+  cross(c) { c.fillRect(44, 6, 40, 116); c.fillRect(6, 44, 116, 40); },
+  rsquare(c) { rr(c, 10, 10, 108, 108, 24); c.fill(); },
+  oval(c) { c.beginPath(); c.ellipse(64, 64, 44, 60, 0, 0, Math.PI * 2); c.fill(); },
+  dring(c) { c.beginPath(); c.arc(64, 64, 60, 0, 7); c.arc(64, 64, 50, 0, 7, true); c.fill(); c.beginPath(); c.arc(64, 64, 44, 0, 7); c.arc(64, 64, 36, 0, 7, true); c.fill(); },
+  banner(c) { poly(c, [[16, 6], [112, 6], [112, 122], [64, 96], [16, 122]]); c.fill(); },
+  chevbg(c) { poly(c, [[6, 10], [64, 50], [122, 10], [122, 78], [64, 120], [6, 78]]); c.fill(); },
+  gear(c) { c.beginPath(); for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; const r = i % 2 ? 50 : 62; c.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } c.closePath(); c.fill(); },
+  heater(c) { c.beginPath(); c.moveTo(10, 8); c.lineTo(118, 8); c.lineTo(118, 50); c.bezierCurveTo(118, 90, 90, 110, 64, 124); c.bezierCurveTo(38, 110, 10, 90, 10, 50); c.closePath(); c.fill(); },
+  kite(c) { poly(c, [[64, 4], [116, 40], [64, 124], [12, 40]]); c.fill(); },
+  wreath(c) { for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; c.save(); c.translate(64 + Math.cos(a) * 50, 64 + Math.sin(a) * 50); c.rotate(a + 0.8); c.beginPath(); c.ellipse(0, 0, 14, 6, 0, 0, 7); c.fill(); c.restore(); } },
+  flag(c) { c.beginPath(); c.moveTo(8, 14); c.quadraticCurveTo(64, -6, 120, 14); c.lineTo(120, 104); c.quadraticCurveTo(64, 84, 8, 104); c.closePath(); c.fill(); },
+  split(c) { c.beginPath(); c.arc(64, 64, 58, Math.PI / 2, Math.PI * 1.5); c.fill(); c.globalAlpha = 0.55; c.beginPath(); c.arc(64, 64, 58, -Math.PI / 2, Math.PI / 2); c.fill(); c.globalAlpha = 1; },
+  crescent(c) { c.beginPath(); c.arc(64, 64, 60, 0, 7); c.arc(84, 52, 50, 0, 7, true); c.fill('evenodd'); },
+  badge(c) { c.beginPath(); for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; c.arc(64 + Math.cos(a) * 50, 64 + Math.sin(a) * 50, 12, 0, 7); } c.fill(); c.beginPath(); c.arc(64, 64, 52, 0, 7); c.fill(); },
 };
 
 const FG = {
@@ -80,6 +104,29 @@ const FG = {
     }
     c.beginPath(); c.arc(64, 64, 10, 0, Math.PI * 2); c.fill();
   },
+  skull(c) {
+    c.beginPath(); c.arc(64, 54, 40, Math.PI, 0); c.lineTo(104, 74); c.quadraticCurveTo(100, 88, 86, 90); c.lineTo(86, 110); c.lineTo(42, 110); c.lineTo(42, 90); c.quadraticCurveTo(28, 88, 24, 74); c.closePath(); c.fill();
+    cut(c, () => { c.beginPath(); c.ellipse(48, 64, 12, 14, 0, 0, 7); c.ellipse(80, 64, 12, 14, 0, 0, 7); c.fill(); poly(c, [[64, 76], [70, 88], [58, 88]]); c.fill(); for (let i = 0; i < 4; i++) c.fillRect(48 + i * 10, 96, 3, 14); });
+  },
+  swords(c) { for (const s of [1, -1]) { c.save(); c.translate(64, 64); c.rotate(s * Math.PI / 4); poly(c, [[-5, -56], [0, -64], [5, -56], [5, 26], [-5, 26]]); c.fill(); c.fillRect(-18, 26, 36, 7); c.fillRect(-4, 33, 8, 22); c.restore(); } },
+  anchor(c) { c.lineWidth = 10; c.beginPath(); c.arc(64, 22, 10, 0, 7); c.stroke(); c.fillRect(59, 30, 10, 80); c.fillRect(36, 44, 56, 9); c.beginPath(); c.arc(64, 72, 42, 0.2, Math.PI - 0.2); c.stroke(); poly(c, [[20, 74], [14, 60], [30, 64]]); c.fill(); poly(c, [[108, 74], [114, 60], [98, 64]]); c.fill(); },
+  heart(c) { c.beginPath(); c.moveTo(64, 112); c.bezierCurveTo(10, 72, 14, 20, 64, 40); c.bezierCurveTo(114, 20, 118, 72, 64, 112); c.fill(); },
+  moon(c) { c.beginPath(); c.arc(60, 64, 50, 0, 7); c.fill(); cut(c, () => { c.beginPath(); c.arc(84, 52, 42, 0, 7); c.fill(); }); },
+  sun(c) { c.beginPath(); c.arc(64, 64, 26, 0, 7); c.fill(); for (let i = 0; i < 12; i++) { c.save(); c.translate(64, 64); c.rotate(i * Math.PI / 6); poly(c, [[-6, -34], [0, -58], [6, -34]]); c.fill(); c.restore(); } },
+  paw(c) { c.beginPath(); c.ellipse(64, 82, 28, 24, 0, 0, 7); c.fill(); for (const [x, y] of [[30, 50], [50, 32], [78, 32], [98, 50]]) { c.beginPath(); c.ellipse(x, y, 11, 14, 0, 0, 7); c.fill(); } },
+  claws(c) { for (let i = 0; i < 3; i++) { c.save(); c.translate(36 + i * 28, 64); c.rotate(0.3); poly(c, [[0, -56], [8, -20], [6, 40], [0, 58], [-6, 40], [-8, -20]]); c.fill(); c.restore(); } },
+  trident(c) { c.fillRect(59, 40, 10, 84); poly(c, [[64, 4], [72, 30], [56, 30]]); c.fill(); c.lineWidth = 9; c.beginPath(); c.moveTo(28, 14); c.quadraticCurveTo(28, 52, 64, 52); c.quadraticCurveTo(100, 52, 100, 14); c.stroke(); },
+  hammer(c) { rr(c, 26, 14, 76, 34, 6); c.fill(); c.fillRect(57, 46, 14, 76); },
+  compass(c) { star(c, 64, 64, 62, 14, 4); c.fill(); c.save(); c.translate(64, 64); c.rotate(Math.PI / 4); c.translate(-64, -64); star(c, 64, 64, 40, 10, 4); c.fill(); c.restore(); },
+  feather(c) { c.beginPath(); c.moveTo(96, 8); c.bezierCurveTo(40, 20, 20, 70, 34, 104); c.lineTo(20, 122); c.lineTo(40, 108); c.bezierCurveTo(80, 100, 110, 50, 96, 8); c.fill(); },
+  hourglass(c) { c.fillRect(24, 8, 80, 10); c.fillRect(24, 110, 80, 10); poly(c, [[32, 18], [96, 18], [70, 64], [96, 110], [32, 110], [58, 64]]); c.fill(); },
+  infinity(c) { c.lineWidth = 14; c.beginPath(); c.moveTo(64, 64); c.bezierCurveTo(84, 30, 120, 40, 120, 64); c.bezierCurveTo(120, 88, 84, 98, 64, 64); c.bezierCurveTo(44, 30, 8, 40, 8, 64); c.bezierCurveTo(8, 88, 44, 98, 64, 64); c.stroke(); },
+  shuriken(c) { star(c, 64, 64, 60, 16, 4); c.fill(); cut(c, () => { c.beginPath(); c.arc(64, 64, 9, 0, 7); c.fill(); }); },
+  snowflake(c) { c.lineWidth = 8; for (let i = 0; i < 6; i++) { c.save(); c.translate(64, 64); c.rotate(i * Math.PI / 3); c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -56); c.moveTo(0, -34); c.lineTo(-14, -48); c.moveTo(0, -34); c.lineTo(14, -48); c.stroke(); c.restore(); } },
+  leaf(c) { c.beginPath(); c.moveTo(64, 6); c.bezierCurveTo(120, 40, 110, 100, 64, 118); c.bezierCurveTo(18, 100, 8, 40, 64, 6); c.fill(); cut(c, () => c.fillRect(62, 20, 4, 96)); },
+  gem(c) { poly(c, [[30, 20], [98, 20], [120, 50], [64, 120], [8, 50]]); c.fill(); cut(c, () => { c.lineWidth = 4; c.beginPath(); c.moveTo(8, 50); c.lineTo(120, 50); c.moveTo(44, 50); c.lineTo(64, 118); c.lineTo(84, 50); c.stroke(); }); },
+  arrows(c) { for (const s of [1, -1]) { c.save(); c.translate(64, 64); c.rotate(s * 0.5); c.fillRect(-4, -40, 8, 96); poly(c, [[0, -62], [14, -36], [-14, -36]]); c.fill(); c.restore(); } },
+  tower(c) { c.fillRect(34, 40, 60, 80); for (let i = 0; i < 4; i++) c.fillRect(30 + i * 19, 18, 12, 24); c.fillRect(30, 34, 68, 10); cut(c, () => { c.beginPath(); c.arc(64, 120, 14, Math.PI, 0); c.fill(); c.fillRect(56, 60, 16, 22); }); },
 };
 
 /** Draw an emblem into ctx in a 128x128 box at (x, y) scaled by s. */
