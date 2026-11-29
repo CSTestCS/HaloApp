@@ -221,7 +221,22 @@ def smooth(o, angle=40):
     o.select_set(False)
 
 
+FLAT = {'on': False}
+
+
+def flat(o):
+    bpy.context.view_layer.objects.active = o
+    o.select_set(True)
+    bpy.ops.object.shade_flat()
+    o.select_set(False)
+
+
 def finish(o, width=0.0025, seg=2, angle=35):
+    if FLAT['on']:
+        # low-poly hard surface: one chamfer step on sharp edges, flat-shaded planes
+        bev(o, min(width, 0.0022), 1, 25)
+        flat(o)
+        return o
     bev(o, width, seg, angle)
     wn = o.modifiers.new('wn', 'WEIGHTED_NORMAL'); wn.keep_sharp = True
     smooth(o, angle)

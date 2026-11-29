@@ -101,12 +101,13 @@ def grow(pts, d):
 def build(o):
     vt, vb, vw = o['vt'], o['vb'], o['vw']
     parts = []
-    base = silhouette(o, 2)
+    FLAT['on'] = True
+    base = silhouette(o, 0)
     skin = shell_layer(base, 0.0, o.get('t', 0.012), 'skin')
     skin2 = shell_layer(base, 0.0, o.get('t', 0.012) + 0.007, 'skin2')
     for L in (skin, skin2):
         plane_cut(L, (0, 0, -0.152), (0, 0, -1))
-    lo = silhouette(o, 1); lo.name = 'lo'
+    lo = silhouette(o, 0); lo.name = 'lo'
     under = shell_layer(lo, -0.008, 0.0, 'under', 'dark')
     plane_cut(under, (0, 0, -0.152), (0, 0, -1))
     bpy.data.objects.remove(lo, do_unlink=True)
@@ -129,7 +130,7 @@ def build(o):
         # push the dome outward so it bulges proud of the frame
         for v in vis.data.vertices:
             v.co.y -= 0.02 * max(0.0, 1 - ((v.co.z - (vt + vb) / 2) / ((vt - vb) / 2 + 0.01)) ** 2)
-    smooth(vis, 70)
+    flat(vis)
     parts += [under, vis]
 
     # ---- brow (front view): from the visor top up to browTop
@@ -141,7 +142,15 @@ def build(o):
     brow = carve(brow_skin, B, 'XZ', -BIG, -0.03, 'brow', subtract=[(Vg, 'XZ', -BIG, 0)])
     parts.append(brow)
     if o.get('peak'):
-        parts.append(peak_band(o, vt + 0.004, vt + 0.024, o['peak'], bw))
+        # visor-cap wedge: side profile extruded across, front view tapered at the ends
+        pk = o['peak']; f0 = -SIL[4][1]['yf'] * o.get('sz', 1.0)
+        prof = [(f0 + 0.04, vt + 0.055), (f0 - pk, vt + 0.022), (f0 - pk + 0.004, vt + 0.008), (f0 + 0.02, vt + 0.002), (f0 + 0.05, vt + 0.02)]
+        w = bw + 0.012
+        wedge = prism(prof, 'YZ', -w, w, 'peak')
+        cut(wedge, prism([(-w, vt - 0.02), (w, vt - 0.02), (w * 0.75, vt + 0.07), (-w * 0.75, vt + 0.07)], 'XZ', -BIG, BIG), 'INTERSECT')
+        wedge.data.materials.append(mat('primary'))
+        finish(wedge, 0.002)
+        parts.append(wedge)
 
     # ---- crown: everything above the brow line, split into a centre strip and side plates
     rw = o.get('ridgeW', 0.03)
@@ -149,7 +158,7 @@ def build(o):
     above = [(-BIG, vt - 0.004), (BIG, vt - 0.004), (BIG, BIG), (-BIG, BIG)]
     strip = [(-rw, -BIG), (rw, -BIG), (rw, BIG), (-rw, BIG)]
     upper = [(-BIG, vt + 0.002), (BIG, vt + 0.002), (BIG, BIG), (-BIG, BIG)]
-    ctr = carve(skin, strip, 'XY', -BIG, BIG, 'crownC', material='secondary' if o.get('stripe') else 'primary',
+    ctr = carve(skin2, strip, 'XY', -BIG, BIG, 'crownC', material='secondary' if o.get('stripe') else 'primary',
                 subtract=[(Bg, 'XZ', -BIG, 0.0)])
     if ctr:
         cut(ctr, prism([(-BIG, -BIG), (BIG, -BIG), (BIG, vt + 0.002), (-BIG, vt + 0.002)], 'YZ', -BIG, BIG), 'DIFFERENCE')
