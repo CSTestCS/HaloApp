@@ -388,7 +388,7 @@ def _too_big(o, limit):
     return len(o.data.vertices) and max(o.dimensions) > limit
 
 
-def carve(lay, pts, plane, a, b, name, material='primary', subtract=None, bevel=0.0025, limit=0.42):
+def carve(lay, pts, plane, a, b, name, material='primary', subtract=None, bevel=0.0025, limit=0.42, also=None):
     """Plate = copy of layer ∩ prism(outline); optional prisms subtracted afterwards.
     A failed exact boolean returns the cutter itself; detect that by size and retry with FAST."""
     for solver in ('EXACT', 'FAST'):
@@ -398,6 +398,11 @@ def carve(lay, pts, plane, a, b, name, material='primary', subtract=None, bevel=
         c = prism(pts, plane, a, b); m.object = c
         bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=m.name)
         bpy.data.objects.remove(c, do_unlink=True)
+        for (sp, spl, sa, sb) in (also or []):
+            m = o.modifiers.new('b', 'BOOLEAN'); m.operation = 'INTERSECT'; m.solver = solver
+            c = prism(sp, spl, sa, sb); m.object = c
+            bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=m.name)
+            bpy.data.objects.remove(c, do_unlink=True)
         for (sp, spl, sa, sb) in (subtract or []):
             m = o.modifiers.new('b', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.solver = solver
             c = prism(sp, spl, sa, sb); m.object = c
@@ -449,3 +454,16 @@ def shell_layer(src, d0, d1, name, material='primary', r=0.15):
     outer.data.materials.clear(); outer.data.materials.append(mat(material))
     cut(outer, inner, 'DIFFERENCE')
     return outer
+
+
+def bisect_keep(o, point, normal):
+    """Keep the part of a closed mesh on the +normal side of a plane, capping the cut (robust, no boolean)."""
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+    res = bmesh.ops.bisect_plane(bm, geom=geom, plane_co=Vector(point), plane_no=-Vector(normal).normalized(), clear_outer=True)
+    edges = [e for e in res['geom_cut'] if isinstance(e, bmesh.types.BMEdge)]
+    if edges:
+        bmesh.ops.holes_fill(bm, edges=edges)
+    bm.to_mesh(o.data); bm.free()
+    fix_normals(o)
+    return o
