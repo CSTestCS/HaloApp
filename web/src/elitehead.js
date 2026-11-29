@@ -39,10 +39,10 @@ export function buildEliteHead(h, M, rig) {
     // long front fangs
     add(h, cone(0.009, 0.075, M.tooth, 6), s * 0.034, -0.035, 0.1, Math.PI + 0.45, 0, s * 0.1);
     // side-set eyes with vertical slit pupils
-    add(h, sph(0.022, M.eye, 16, 12), s * 0.12, 0.012, 0.035, 0, 0, 0, [0.7, 1, 1.15]);
-    add(h, box(0.002, 0.032, 0.007, M.dark), s * 0.1355, 0.012, 0.037);
+    add(h, sph(0.013, M.eye, 14, 10), s * 0.121, 0.014, 0.04, 0, 0, 0, [0.7, 1, 1.2]);
+    add(h, box(0.0015, 0.018, 0.004, M.dark), s * 0.1302, 0.014, 0.041);
     // heavy scale ridge under the eye
-    add(h, sph(0.016, M.skin, 10, 8), s * 0.118, -0.008, 0.035, 0, 0, 0, [0.9, 0.5, 1.8]);
+    add(h, sph(0.012, M.skin, 10, 8), s * 0.12, 0.0, 0.04, 0, 0, 0, [0.9, 0.5, 1.8]);
     // nostrils at the very front
     add(h, sph(0.007, M.dark, 6, 5), s * 0.018, 0.016, 0.13);
     // heat pit below the eye

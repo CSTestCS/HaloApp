@@ -81,23 +81,20 @@ export function buildElite(M) {
   return { root, rig };
 }
 
-function buildFoot(f0, M, s) {
-  // big, heavy clawed feet
-  const f = group(f0, 0, 0.04, 0.02); f.scale.setScalar(1.75);
-  // broad clawed foot: padded sole, three long splayed toes, rear dewclaw
-  add(f, sph(0.075, M.skin, 18, 12), 0, -0.01, 0.03, 0, 0, 0, [1.35, 0.55, 1.35]);
-  add(f, rbox(0.1, 0.03, 0.08, 0.012, M.secondary), 0, 0.028, 0.03, 0.15);
-  for (let i = -1; i <= 1; i++) {
-    const t = group(f, i * 0.045, -0.012, 0.07, 0, -i * 0.32, 0);
-    const len = i === 0 ? 1.15 : 0.95;
-    add(t, cap(0.028, 0.085 * len, M.skin), 0, 0, 0.055 * len, Math.PI / 2, 0, 0);
-    add(t, rbox(0.04, 0.014, 0.05 * len, 0.006, M.secondary), 0, 0.026, 0.045 * len);
-    const t2 = group(t, 0, 0, 0.12 * len, 0.15, 0, 0);
-    add(t2, cap(0.024, 0.06 * len, M.skin), 0, 0, 0.035 * len, Math.PI / 2, 0, 0);
-    add(t2, cone(0.02, 0.085, M.tooth, 8), 0, -0.012, 0.095 * len, Math.PI / 2 + 0.55, 0, 0);
+function buildFoot(f, M, s) {
+  // heavy, rounded foot with two large round toes and blunt nails
+  add(f, sph(0.095, M.skin, 22, 16), 0, 0.012, 0.03, 0, 0, 0, [1.15, 0.72, 1.3]);
+  add(f, sph(0.07, M.skin, 16, 12), 0, 0.0, -0.06, 0, 0, 0, [1.05, 0.75, 0.9]);
+  for (const t of [1, -1]) {
+    const toe = group(f, t * 0.05, -0.005, 0.11, 0, t * 0.12, 0);
+    add(toe, sph(0.058, M.skin, 18, 14), 0, 0, 0.02, 0, 0, 0, [0.95, 0.85, 1.25]);
+    add(toe, sph(0.042, M.skin, 16, 12), 0, -0.004, 0.08, 0, 0, 0, [0.95, 0.85, 1.0]);
+    add(toe, sph(0.03, M.tooth, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0.004, 0.11, 0.9, 0, 0, [1.0, 0.8, 1.2]);
+    add(toe, sph(0.044, M.secondary, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0.022, 0.03, 0.2, 0, 0, [1.0, 0.45, 1.3]);
   }
-  add(f, cap(0.02, 0.05, M.skin), s * 0.07, 0.0, -0.04, -Math.PI / 2 + 0.3, 0, -s * 0.5);
-  add(f, cone(0.016, 0.07, M.tooth, 6), s * 0.085, -0.02, -0.08, -Math.PI / 2 - 0.4, 0, 0);
+  // armored instep plate
+  add(f, sph(0.09, M.secondary, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0.03, 0.0, 0.1, 0, 0, [1.05, 0.5, 1.2]);
+  add(f, torus(0.06, 0.008, M.glow, Math.PI, 4, 16), 0, 0.05, 0.0, -Math.PI / 2 + 0.1, 0, Math.PI, [1.2, 1, 1]);
 }
 
 function buildClaw(h, M, s) {

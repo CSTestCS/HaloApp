@@ -133,36 +133,45 @@ const JAW = {
   },
 };
 
-// visor/face styles — all sit recessed behind brow, cheeks and jaw
-const FACE = {
-  wrap(C) { C.plate(C.M.visor, C.vb - 0.012, C.vt + 0.012, 0, 2 * C.vw + 8, -0.012, 0.008); },
-  faceplate(C) { C.plate(C.M.dark, C.vb - 0.01, C.vt + 0.01, 0, 2 * C.vw + 8, -0.006, 0.012); },
-  slit(C) {
-    FACE.faceplate(C);
-    const m = (C.vt + C.vb) / 2;
-    C.plate(C.M.visor, m - 0.013, m + 0.013, 0, 2 * C.vw * 0.85, 0.0, 0.008);
+// The visor is always a single recessed pane. Its outline comes from the
+// armor that overlaps it: stepped plates that cut its corners, dip the brow
+// into a V, raise the chin into it, or taper its sides.
+const N = 7;
+function visor(C) { C.plate(C.M.visor, C.vb - 0.012, C.vt + 0.012, 0, 2 * C.vw + 8, -0.012, 0.008); }
+
+const FRAME = {
+  // brow dips down toward the centre in a V
+  browV(C, h = 0.03, w = 30) {
+    for (let i = 0; i < N; i++) C.plate(C.M.primary, C.vt - h * (1 - i / N), C.vt + 0.01, 0, 2 * w * (i + 1) / N, 0.012, 0.026);
   },
-  tee(C) {
-    FACE.slit(C);
-    const m = (C.vt + C.vb) / 2;
-    C.plate(C.M.visor, C.vb - 0.008, m, 0, 11, 0.0, 0.008);
+  // brow with a short flat centre drop (helmet "nose" bridge)
+  browBridge(C, h = 0.026, w = 9) { C.plate(C.M.primary, C.vt - h, C.vt + 0.01, 0, 2 * w, 0.012, 0.026); FRAME.browV(C, h * 0.5, w + 18); },
+  // chin plate rises into the visor centre
+  chinPeak(C, h = 0.03, w = 28) {
+    for (let i = 0; i < N; i++) C.plate(C.M.primary, C.vb - 0.01, C.vb + h * (1 - i / N), 0, 2 * w * (i + 1) / N, 0.014, 0.028);
   },
-  cross(C) {
-    FACE.slit(C);
-    C.plate(C.M.visor, C.vb - 0.008, C.vt + 0.008, 0, 10, 0.001, 0.008);
-  },
-  lenses(C, list, r) {
-    FACE.faceplate(C);
-    for (const [phi, y] of list) {
-      const grp = group(null);
-      add(grp, cyl(r + 0.008, r + 0.01, 0.016, C.M.metal, 20), 0, 0, 0, Math.PI / 2);
-      add(grp, cyl(r, r, 0.012, C.M.visor, 20), 0, 0, 0.004, Math.PI / 2);
-      C.put(grp, phi, y, 0.0);
+  // flat raised chin step across the bottom
+  chinStep(C, h = 0.014, w = 40) { C.plate(C.M.primary, C.vb - 0.01, C.vb + h, 0, 2 * w, 0.014, 0.028); },
+  // cheek plates cut the lower outer corners diagonally
+  cornerLow(C, h = 0.045, w = 26) {
+    for (const s of [1, -1]) for (let i = 0; i < N; i++) {
+      const a = C.vw - w * (1 - i / N);
+      C.plate(C.M.primary, C.vb - 0.008, C.vb + h * (i + 1) / N, s * (a + (C.vw + 3 - a) / 2), C.vw + 3 - a, 0.01, 0.03);
     }
   },
-  twin(C) { const m = (C.vt + C.vb) / 2; FACE.lenses(C, [[-19, m], [19, m]], 0.024); },
-  mono(C) { FACE.lenses(C, [[0, (C.vt + C.vb) / 2]], 0.036); },
-  tri(C) { const m = (C.vt + C.vb) / 2; FACE.lenses(C, [[0, m + 0.02], [-17, m - 0.012], [17, m - 0.012]], 0.017); },
+  // brow plates cut the upper outer corners diagonally
+  cornerHigh(C, h = 0.035, w = 22) {
+    for (const s of [1, -1]) for (let i = 0; i < N; i++) {
+      const a = C.vw - w * (1 - i / N);
+      C.plate(C.M.primary, C.vt - h * (i + 1) / N, C.vt + 0.008, s * (a + (C.vw + 3 - a) / 2), C.vw + 3 - a, 0.012, 0.026);
+    }
+  },
+  // side blinders narrow the visor's upper half, making a trapezoid
+  taper(C, w = 14) {
+    for (const s of [1, -1]) C.plate(C.M.secondary, (C.vt + C.vb) / 2, C.vt + 0.006, s * (C.vw - w / 2 + 1), w + 2, 0.016, 0.022);
+  },
+  // heavy hood: deep brow overhang shading the whole visor
+  hood(C) { C.plate(C.M.secondary, C.vt - 0.012, C.vt + 0.02, 0, 2 * C.vw + 10, 0.03, 0.03); },
 };
 
 const EARS = {
@@ -203,44 +212,48 @@ function helmet(o) {
   return (g, M) => {
     const C = ctx(g, M, o);
     inner(C);
-    (FACE[o.face || 'wrap'])(C);
+    visor(C);
     CROWN[o.crown || 'smooth'](C);
     BROW[o.brow || 'flat'](C);
     cheeks(C);
     JAW[o.jaw || 'round'](C);
+    for (const f of o.frame || []) {
+      const [name, ...args] = Array.isArray(f) ? f : [f];
+      FRAME[name](C, ...args);
+    }
     EARS[o.ears || 'none'](C);
     for (const e of o.extra || []) EXTRA[e](C);
   };
 }
 
-const R = (face, brow, jaw, cheek, crown, ears, extra = [], more = {}, desc) => ({ o: { face, brow, jaw, cheek, crown, ears, extra, ...more }, desc });
+const R = (frame, brow, jaw, cheek, crown, ears, extra = [], more = {}, desc) => ({ o: { frame, brow, jaw, cheek, crown, ears, extra, ...more }, desc });
 const RECIPES = {
-  vanguard: R('wrap', 'flat', 'round', 'plain', 'ridge', 'pods', [], {}, 'Standard assault helmet. Wide visor set deep behind a sculpted brow.'),
-  rook: R('slit', 'heavy', 'square', 'layered', 'split', 'box', ['antenna'], { seg: 12 }, 'Faceted command helmet with a recessed slit visor and comms mast.'),
-  nomad: R('twin', 'peak', 'grille', 'plain', 'smooth', 'lights', ['range'], {}, 'Recon helmet with twin optics under a peaked brow.'),
-  kestrel: R('wrap', 'peak', 'pointed', 'plain', 'ridge', 'none', ['sensor'], { vw: 45, vt: 0.06, vb: -0.02, sz: 1.06 }, 'Narrow-visor jump-trooper helmet with a pointed jaw.'),
-  bulwark: R('slit', 'heavy', 'heavy', 'layered', 'armored', 'box', ['rebreather', 'bolts'], { sx: 1.07, seg: 14 }, 'Heavy breacher helmet with double-layer plating.'),
-  harrier: R('wrap', 'heavy', 'pointed', 'vented', 'split', 'pods', [], { vw: 62, vt: 0.066 }, 'Aggressive vanguard helm with a heavy brow and wide visor.'),
-  paladin: R('wrap', 'flat', 'heavy', 'layered', 'armored', 'pods', ['bolts'], { vw: 55 }, 'Ceremonial guard helmet with layered cheek armor.'),
-  lancer: R('wrap', 'peak', 'pointed', 'plain', 'smooth', 'none', ['sensor'], { vw: 40, vt: 0.055, vb: -0.015, sz: 1.08 }, 'Interceptor helm with a narrow sunk visor.'),
-  corsair: R('slit', 'flat', 'grille', 'vented', 'ridge', 'box', [], {}, 'Boarding helmet with a slit visor and filtered mouth grille.'),
-  ranger: R('wrap', 'peak', 'round', 'plain', 'smooth', 'lights', ['range', 'lamp'], { vw: 64 }, 'Long-patrol helmet with rangefinder and lamp.'),
-  reaper: R('tee', 'heavy', 'square', 'layered', 'split', 'none', [], { seg: 10 }, 'Faceted assault helmet with a T-shaped visor.'),
-  hoplite: R('tee', 'peak', 'pointed', 'layered', 'ridge', 'pods', [], {}, 'Line-infantry helmet with a T-visor and peaked brow.'),
-  centurion: R('wrap', 'heavy', 'grille', 'layered', 'armored', 'box', ['bolts'], { vw: 50 }, 'Officer helmet with reinforced crown and mouth grille.'),
-  gladius: R('slit', 'peak', 'pointed', 'vented', 'split', 'pods', [], { seg: 10 }, 'Faceted duelist helmet with a narrow slit.'),
-  basilisk: R('mono', 'heavy', 'grille', 'plain', 'ridge', 'none', ['rebreather'], { sz: 1.06 }, 'Single-optic helmet with twin filters.'),
-  cyclops: R('mono', 'flat', 'heavy', 'layered', 'armored', 'box', ['lamp'], { sx: 1.05, seg: 14 }, 'Blocky siege helmet with one large optic.'),
-  trident: R('tri', 'flat', 'round', 'vented', 'ridge', 'lights', ['antenna'], {}, 'Tri-optic sensor helmet.'),
-  valkyrie: R('wrap', 'peak', 'pointed', 'plain', 'split', 'pods', ['sensor'], { vw: 48 }, 'Honor-guard helmet with a swept profile.'),
-  ironclad: R('slit', 'heavy', 'heavy', 'layered', 'armored', 'box', ['bolts', 'rebreather'], { sx: 1.08, seg: 8 }, 'Armored-box breaching helmet.'),
-  outrider: R('twin', 'flat', 'grille', 'vented', 'smooth', 'lights', ['antenna'], {}, 'Twin-lens scout helmet with comms mast.'),
-  vigil: R('wrap', 'heavy', 'square', 'layered', 'armored', 'none', ['lamp'], { vw: 84, vt: 0.05, vb: 0.0, seg: 12 }, 'Watch helmet with a thin panoramic visor band.'),
-  frostbite: R('wrap', 'peak', 'grille', 'layered', 'smooth', 'pods', ['rebreather'], { sy: 1.03 }, 'Cold-world helmet with sealed filters.'),
-  sabre: R('wrap', 'flat', 'pointed', 'vented', 'ridge', 'none', [], { vw: 52, sz: 1.06 }, 'Sleek strike helmet.'),
-  kodiak: R('slit', 'heavy', 'heavy', 'plain', 'armored', 'pods', [], { sx: 1.1, sy: 0.97 }, 'Broad heavy helmet for big frames.'),
-  marauder: R('wrap', 'heavy', 'grille', 'vented', 'split', 'box', ['bolts'], { seg: 10 }, 'Faceted raider helmet with a vented grille.'),
-  templar: R('cross', 'flat', 'square', 'layered', 'ridge', 'none', ['bolts'], {}, 'Cross-visor crusader helmet.'),
+  vanguard: R(['cornerLow', 'chinStep'], 'flat', 'round', 'plain', 'ridge', 'pods', [], {}, 'Standard assault helmet. Wide visor set deep inside the cheek and chin plates.'),
+  rook: R([['browBridge'], ['cornerLow', 0.05, 30], 'taper'], 'heavy', 'square', 'layered', 'split', 'box', ['antenna'], { seg: 12 }, 'Faceted command helmet; a bridged brow splits the visor.'),
+  nomad: R(['hood', ['cornerHigh', 0.03, 18]], 'peak', 'grille', 'plain', 'smooth', 'lights', ['range'], {}, 'Recon helmet with a hooded brow over a shaded visor.'),
+  kestrel: R([['browV', 0.03, 26], ['chinPeak', 0.02, 22]], 'peak', 'pointed', 'plain', 'ridge', 'none', ['sensor'], { vw: 46, vt: 0.064, vb: -0.024, sz: 1.06 }, 'Jump-trooper helmet; brow and chin pinch the visor into a diamond.'),
+  bulwark: R(['hood', ['chinStep', 0.03, 46], ['cornerLow', 0.05, 30]], 'heavy', 'heavy', 'layered', 'armored', 'box', ['rebreather', 'bolts'], { sx: 1.07, seg: 14 }, 'Heavy breacher helmet; thick plates leave a narrow armored view-port.'),
+  harrier: R([['cornerHigh', 0.04, 28], ['chinPeak', 0.03, 30]], 'heavy', 'pointed', 'vented', 'split', 'pods', [], { vw: 62, vt: 0.066 }, 'Aggressive helm; angled brow plates sweep down over the visor.'),
+  paladin: R(['browBridge', 'cornerLow'], 'flat', 'heavy', 'layered', 'armored', 'pods', ['bolts'], { vw: 55 }, 'Ceremonial guard helmet with a central nose bridge.'),
+  lancer: R([['browV', 0.022, 30], ['cornerLow', 0.03, 18]], 'peak', 'pointed', 'plain', 'smooth', 'none', ['sensor'], { vw: 42, vt: 0.058, vb: -0.016, sz: 1.08 }, 'Interceptor helm with a narrow, swept visor.'),
+  corsair: R([['chinStep', 0.03, 60], 'hood'], 'flat', 'grille', 'vented', 'ridge', 'box', [], {}, 'Boarding helmet; chin and hood squeeze the visor to a band.'),
+  ranger: R([['cornerHigh', 0.025, 20], 'chinStep'], 'peak', 'round', 'plain', 'smooth', 'lights', ['range', 'lamp'], { vw: 64 }, 'Long-patrol helmet with rangefinder and lamp.'),
+  reaper: R([['browV', 0.04, 34], ['chinPeak', 0.035, 34]], 'heavy', 'square', 'layered', 'split', 'none', [], { seg: 10 }, 'Faceted helmet; deep V-brow and chin spike.'),
+  hoplite: R(['browBridge', ['cornerLow', 0.05, 28], 'taper'], 'peak', 'pointed', 'layered', 'ridge', 'pods', [], {}, 'Line-infantry helmet with nose bridge and cheek guards.'),
+  centurion: R(['hood', ['cornerLow', 0.04, 22]], 'heavy', 'grille', 'layered', 'armored', 'box', ['bolts'], { vw: 50 }, 'Officer helmet with reinforced hood.'),
+  gladius: R([['browV', 0.03, 22], ['cornerLow', 0.045, 26]], 'peak', 'pointed', 'vented', 'split', 'pods', [], { seg: 10 }, 'Faceted duelist helmet with angular visor cuts.'),
+  basilisk: R(['taper', ['chinPeak', 0.028, 26], 'hood'], 'heavy', 'grille', 'plain', 'ridge', 'none', ['rebreather'], { sz: 1.06 }, 'Filtered helmet with a tapered, hooded visor.'),
+  cyclops: R([['chinStep', 0.025, 52], ['cornerHigh', 0.03, 26]], 'flat', 'heavy', 'layered', 'armored', 'box', ['lamp'], { sx: 1.05, seg: 14 }, 'Blocky siege helmet; plates frame a low wide view-port.'),
+  trident: R(['browBridge', ['chinPeak', 0.02, 20]], 'flat', 'round', 'vented', 'ridge', 'lights', ['antenna'], {}, 'Sensor helmet; bridge and chin divide the visor into two lobes.'),
+  valkyrie: R([['cornerHigh', 0.035, 24], ['cornerLow', 0.035, 24]], 'peak', 'pointed', 'plain', 'split', 'pods', ['sensor'], { vw: 50 }, 'Honor-guard helmet; all four corners cut into a hexagon.'),
+  ironclad: R(['hood', ['chinStep', 0.03, 50], 'taper'], 'heavy', 'heavy', 'layered', 'armored', 'box', ['bolts', 'rebreather'], { sx: 1.08, seg: 8 }, 'Armored-box helmet with a deeply sheltered view-port.'),
+  outrider: R([['browV', 0.02, 40], 'cornerLow'], 'flat', 'grille', 'vented', 'smooth', 'lights', ['antenna'], {}, 'Scout helmet with a shallow V-brow.'),
+  vigil: R(['chinStep'], 'heavy', 'square', 'layered', 'armored', 'none', ['lamp'], { vw: 84, vt: 0.05, vb: 0.0, seg: 12 }, 'Watch helmet with a thin panoramic band.'),
+  frostbite: R(['hood', ['chinPeak', 0.025, 30]], 'peak', 'grille', 'layered', 'smooth', 'pods', ['rebreather'], { sy: 1.03 }, 'Cold-world helmet; hooded and sealed.'),
+  sabre: R([['cornerHigh', 0.045, 30], ['cornerLow', 0.02, 14]], 'flat', 'pointed', 'vented', 'ridge', 'none', [], { vw: 54, sz: 1.06 }, 'Strike helmet; swept brow plates angle the visor.'),
+  kodiak: R(['hood', ['chinStep', 0.02, 50]], 'heavy', 'heavy', 'plain', 'armored', 'pods', [], { sx: 1.1, sy: 0.97 }, 'Broad heavy helmet for big frames.'),
+  marauder: R([['browV', 0.035, 30], ['cornerLow', 0.05, 30]], 'heavy', 'grille', 'vented', 'split', 'box', ['bolts'], { seg: 10 }, 'Faceted raider helmet with an aggressive V-brow.'),
+  templar: R(['browBridge', ['chinPeak', 0.035, 14], 'taper'], 'flat', 'square', 'layered', 'ridge', 'none', ['bolts'], {}, 'Crusader helmet; bridge, chin and blinders divide the visor.'),
 };
 
 export const SPARTAN_HELMETS = Object.fromEntries(Object.entries(RECIPES).map(([id, r]) => [id, helmet(r.o)]));
