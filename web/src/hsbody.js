@@ -1,6 +1,7 @@
 // Hard-surface Spartan chests and pauldrons built from bent, chamfered panels.
 import { add, group, ext, rbox, cyl, sph, shell, torus, limb } from './parts.js';
 import { panel, profileFn, chamferRect } from './panel.js';
+import { addModel, hasModel } from './models.js';
 
 const D = Math.PI / 180;
 const TORSO = [[0.125, -0.09], [0.13, -0.02], [0.118, 0.08], [0.122, 0.16], [0.138, 0.26], [0.15, 0.34], [0.148, 0.4], [0.13, 0.45], [0.09, 0.49], [0.055, 0.51]];
@@ -120,6 +121,7 @@ function cbox(parent, w, h, dep, c, mat, x, y, z, rx = 0, ry = 0, rz = 0) {
 }
 function pad(g, M, o, id) {
   const root = add(g, group(null), 0.07, 0.035, 0, 0, 0, -0.3, o.scale || 1.15);
+  if (hasModel('pad_' + id)) { addModel(root, 'pad_' + id, M); return; }
   const P = (outline, mat, opt = {}) => add(root, panel(outline, mat, { r: RP, key: `pad:${id}:${opt.k || ''}`, depth: 0.018, bevel: 0.005, maxEdge: 0.026, phi0: Math.PI / 2, d: 0.004, ...opt }));
   if (o.dome !== false) add(root, limb(PADP, M.primary, 32, 0, Math.PI), 0, 0, 0, 0, 0, 0, [1, 1, 1.08]);
   o.build(root, M, P);
