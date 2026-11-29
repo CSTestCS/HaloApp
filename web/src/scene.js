@@ -16,8 +16,8 @@ const QUALITY = {
 // camera framing targets: [height of look target, distance, height of camera]
 const FOCUS = {
   spartan: {
-    full: [0.98, 5.1, 1.15], head: [1.68, 2.0, 1.76], chest: [1.36, 2.8, 1.5], shoulderL: [1.45, 2.5, 1.62],
-    shoulderR: [1.45, 2.5, 1.62], arms: [1.12, 3.0, 1.3], legs: [0.6, 3.3, 0.85],
+    full: [0.98, 5.1, 1.15], head: [1.73, 1.9, 1.78], chest: [1.4, 2.6, 1.52], shoulderL: [1.5, 2.3, 1.62],
+    shoulderR: [1.5, 2.3, 1.62], arms: [1.15, 2.9, 1.3], legs: [0.55, 3.2, 0.8],
   },
   elite: {
     full: [1.15, 5.9, 1.35], head: [2.0, 2.4, 2.1], chest: [1.62, 3.3, 1.78], arms: [1.35, 3.6, 1.5], legs: [0.7, 3.8, 0.95],
@@ -176,7 +176,7 @@ export class Stage {
     const chest = this.char.rig.chest;
     const pos = chest.userData.emblem || [0, 0, 0.2];
     if (!this.emblemMesh) {
-      this.emblemMesh = plane(0.085, 0.085, this.M.emblem);
+      this.emblemMesh = plane(0.075, 0.075, this.M.emblem);
       this.emblemTex = new THREE.CanvasTexture(document.createElement('canvas'));
     }
     const can = emblemCanvas({ fg: cfg.emblemFg, bg: cfg.emblemBg, fgColor: color(cfg.emblemFgColor), bgColor: color(cfg.emblemBgColor) }, 128);
@@ -186,7 +186,7 @@ export class Stage {
     this.emblemMesh.visible = !(cfg.emblemFg === 'none' && cfg.emblemBg === 'none');
     chest.add(this.emblemMesh);
     this.emblemMesh.position.set(pos[0], pos[1], pos[2] + 0.004);
-    this.emblemMesh.rotation.set(0, -0.15, 0);
+    this.emblemMesh.rotation.set(0, pos[3] !== undefined ? pos[3] : -0.15, 0);
   }
 
   // ---------------------------------------------------------------- effects
@@ -248,7 +248,7 @@ export class Stage {
       r.torso.rotation.x = (this.species === 'elite' ? 0.2 : 0) + b * 0.012;
       r.head.rotation.y = Math.sin(time * 0.45) * 0.12;
       r.head.rotation.x = (this.species === 'elite' ? -0.65 : 0) + Math.sin(time * 0.33) * 0.04;
-      if (r.armL) { r.armL.rotation.z = 0.16 + b * 0.012; r.armR.rotation.z = -0.16 - b * 0.012; }
+      if (r.armL) { r.armL.rotation.z = r.armL.userData.baseZ + b * 0.01; r.armR.rotation.z = r.armR.userData.baseZ - b * 0.01; }
       r.pelvis.position.y = (this.species === 'elite' ? 1.16 : 1.0) + b * 0.004;
     }
     if (this.prismatic) { this.M.visor.color.setHSL((time * 0.08) % 1, 0.75, 0.6); this.M.visor.emissive.copy(this.M.visor.color).multiplyScalar(0.28); }

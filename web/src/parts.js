@@ -1,6 +1,7 @@
 // Geometry helpers and shared materials for the procedural armor models.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const geoCache = new Map();
 function cached(key, make) {
@@ -102,9 +103,100 @@ export function add(parent, child, x, y, z, rx, ry, rz, s) {
   return child;
 }
 
+/** Solid of revolution. profile: [[radius, y], ...] ascending y; ends are closed automatically. */
+export function limb(profile, mat, seg = 18, phiS = 0, phiL = Math.PI * 2) {
+  const key = `L${profile.join('|')},${seg},${phiS},${phiL}`;
+  return mesh(cached(key, () => {
+    const pts = profile.slice();
+    if (pts[0][0] > 0) pts.unshift([0, pts[0][1]]);
+    if (pts[pts.length - 1][0] > 0) pts.push([0, pts[pts.length - 1][1]]);
+    return new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg, phiS, phiL);
+  }), mat);
+}
+
+/**
+ * Curved armor plate: a partial surface of revolution with thickness t and
+ * chamfered rims. profile: outer surface [[r, y], ...] ascending y.
+ * phi 0 faces +Z (front), +PI/2 faces +X (character's left).
+ */
+export function shell(profile, t, phiS, phiL, mat, seg = 20) {
+  const key = `S${profile.join('|')},${t},${phiS},${phiL},${seg}`;
+  return mesh(cached(key, () => {
+    const n = profile.length;
+    const [r0, y0] = profile[0];
+    const [rn, yn] = profile[n - 1];
+    const loop = [[Math.max(0, r0 - t), y0], [r0 - t * 0.25, y0], [r0, y0 + t * 0.6]];
+    for (let i = 1; i < n - 1; i++) loop.push(profile[i]);
+    loop.push([rn, yn - t * 0.6], [Math.max(0, rn - t * 0.25), yn], [Math.max(0, rn - t), yn - (rn < t * 2 ? t : 0)]);
+    for (let i = n - 2; i >= 1; i--) loop.push([Math.max(0, profile[i][0] - t), profile[i][1] - (profile[i][0] < t * 2 ? t * 0.7 : 0)]);
+    loop.push(loop[0].slice());
+    const g = new THREE.LatheGeometry(loop.map(([x, y]) => new THREE.Vector2(x, y)), Math.max(3, Math.round(seg * phiL / (Math.PI * 2)) + 2), phiS, phiL);
+    g.computeVertexNormals();
+    return g;
+  }), mat);
+}
+
+/** Rows of small bolts. */
+export function bolts(parent, mat, list, r = 0.006) {
+  for (const [x, y, z, rx = Math.PI / 2, ry = 0, rz = 0] of list) add(parent, cyl(r, r, 0.006, mat, 6), x, y, z, rx, ry, rz);
+}
+
 export function clear(g) {
-  // geometries are cached and shared; only detach
-  while (g.children.length) g.remove(g.children[0]);
+  while (g.children.length) {
+    const c = g.children[0];
+    if (c.geometry && c.geometry.userData.baked) c.geometry.dispose();
+    g.remove(c);
+  }
+}
+
+const _inv = new THREE.Matrix4();
+const _m = new THREE.Matrix4();
+/**
+ * Merge meshes under `root` into one mesh per material to save draw calls.
+ * deep=false merges only direct children (used for animated bones).
+ */
+export function bake(root, deep = true) {
+  root.updateMatrixWorld(true);
+  _inv.copy(root.matrixWorld).invert();
+  const byMat = new Map();
+  const victims = [];
+  const visit = (o) => {
+    for (const c of o.children) {
+      if (c.isMesh && !c.userData.keep) {
+        victims.push(c);
+        _m.multiplyMatrices(_inv, c.matrixWorld);
+        let g = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone();
+        for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
+        if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+        g.clearGroups();
+        g.applyMatrix4(_m);
+        if (_m.determinant() < 0) {
+          for (const name of ['position', 'normal', 'uv']) {
+            const a = g.attributes[name]; const sz = a.itemSize; const arr = a.array;
+            for (let i = 0; i < a.count; i += 3) for (let k = 0; k < sz; k++) {
+              const t = arr[(i + 1) * sz + k]; arr[(i + 1) * sz + k] = arr[(i + 2) * sz + k]; arr[(i + 2) * sz + k] = t;
+            }
+          }
+        }
+        if (!byMat.has(c.material)) byMat.set(c.material, []);
+        byMat.get(c.material).push(g);
+      } else if (deep && c.isGroup && !c.userData.keep) {
+        visit(c);
+        victims.push(c);
+      }
+    }
+  };
+  visit(root);
+  for (const v of victims) if (v.parent) v.parent.remove(v);
+  for (const [mat, geos] of byMat) {
+    const merged = mergeGeometries(geos, false);
+    geos.forEach((g) => g.dispose());
+    if (!merged) continue;
+    merged.userData.baked = true;
+    const m = new THREE.Mesh(merged, mat);
+    root.add(m);
+  }
+  return root;
 }
 
 // ---------------------------------------------------------------- textures
@@ -178,15 +270,15 @@ export function makeMaterials() {
   const wear = wearRough();
   const carbon = carbonMap();
   const m = {
-    primary: new THREE.MeshStandardMaterial({ color: 0x5e6b4e, metalness: 0.35, roughness: 0.55, roughnessMap: wear }),
-    secondary: new THREE.MeshStandardMaterial({ color: 0x5e6b4e, metalness: 0.35, roughness: 0.55, roughnessMap: wear }),
-    suit: new THREE.MeshStandardMaterial({ color: 0x24272a, metalness: 0.1, roughness: 0.85, bumpMap: suitBump(), bumpScale: 0.6 }),
-    metal: new THREE.MeshStandardMaterial({ color: 0x5d6268, metalness: 0.85, roughness: 0.32 }),
-    dark: new THREE.MeshStandardMaterial({ color: 0x15171a, metalness: 0.3, roughness: 0.6 }),
-    visor: new THREE.MeshStandardMaterial({ color: 0xe0a43a, metalness: 1.0, roughness: 0.06, envMapIntensity: 2.2, emissive: 0x000000 }),
+    primary: new THREE.MeshStandardMaterial({ color: 0x5e6b4e, side: THREE.DoubleSide, metalness: 0.35, roughness: 0.55, roughnessMap: wear }),
+    secondary: new THREE.MeshStandardMaterial({ color: 0x5e6b4e, side: THREE.DoubleSide, metalness: 0.35, roughness: 0.55, roughnessMap: wear }),
+    suit: new THREE.MeshStandardMaterial({ color: 0x24272a, side: THREE.DoubleSide, metalness: 0.1, roughness: 0.85, bumpMap: suitBump(), bumpScale: 0.6 }),
+    metal: new THREE.MeshStandardMaterial({ color: 0x5d6268, side: THREE.DoubleSide, metalness: 0.85, roughness: 0.32 }),
+    dark: new THREE.MeshStandardMaterial({ color: 0x15171a, side: THREE.DoubleSide, metalness: 0.3, roughness: 0.6 }),
+    visor: new THREE.MeshStandardMaterial({ color: 0xe0a43a, side: THREE.DoubleSide, metalness: 1.0, roughness: 0.06, envMapIntensity: 2.2, emissive: 0x000000 }),
     glow: new THREE.MeshBasicMaterial({ color: 0x4fc8ff, toneMapped: false }),
     padGlow: new THREE.MeshBasicMaterial({ color: 0x5fe3ff, toneMapped: false, transparent: true, opacity: 0.85 }),
-    skin: new THREE.MeshStandardMaterial({ color: 0x4b4a46, metalness: 0.05, roughness: 0.75, bumpMap: scaleBump(), bumpScale: 0.8 }),
+    skin: new THREE.MeshStandardMaterial({ color: 0x4b4a46, side: THREE.DoubleSide, metalness: 0.05, roughness: 0.75, bumpMap: scaleBump(), bumpScale: 0.8 }),
     eye: new THREE.MeshBasicMaterial({ color: 0xffb347, toneMapped: false }),
     mouth: new THREE.MeshStandardMaterial({ color: 0x2a1416, roughness: 0.5 }),
     tooth: new THREE.MeshStandardMaterial({ color: 0xcfc6ae, roughness: 0.4 }),

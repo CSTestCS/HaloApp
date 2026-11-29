@@ -1,14 +1,17 @@
 // Procedural tall alien warrior ("Elite" in the menus). Original design:
 // reptilian, digitigrade legs, crested armor with glowing energy seams.
-import { rbox, cap, sph, cyl, cone, torus, ext, add, group, clear } from './parts.js';
+import { rbox, cap, sph, cyl, cone, torus, ext, add, group, clear, limb, shell, bolts, bake } from './parts.js';
+
+const D = Math.PI / 180;
 
 export function buildElite(M) {
   const root = group(null);
   const rig = {};
   const pelvis = rig.pelvis = group(root, 0, 1.16, 0);
 
-  add(pelvis, rbox(0.38, 0.12, 0.26, 0.04, M.suit), 0, 0.0, 0);
-  add(pelvis, rbox(0.4, 0.04, 0.28, 0.015, M.secondary), 0, 0.05, 0);
+  add(pelvis, limb([[0.11, -0.1], [0.145, -0.04], [0.15, 0.02], [0.14, 0.08]], M.suit, 22), 0, 0, 0, 0, 0, 0, [1.3, 1, 0.92]);
+  add(pelvis, shell([[0.152, 0.02], [0.156, 0.075]], 0.02, 0, Math.PI * 2, M.secondary, 30), 0, 0, 0, 0, 0, 0, [1.3, 1, 0.92]);
+  add(pelvis, sph(0.03, M.glow, 12, 8), 0, 0.048, 0.145);
   add(pelvis, ext([[-0.08, 0.03], [0.08, 0.03], [0.03, -0.22], [-0.03, -0.22]], 0.03, M.primary), 0, -0.04, 0.13, -0.1);
   add(pelvis, ext([[-0.12, 0.03], [0.12, 0.03], [0.05, -0.24], [-0.05, -0.24]], 0.03, M.primary), 0, -0.03, -0.13, 0.12);
 
@@ -16,13 +19,13 @@ export function buildElite(M) {
   for (const s of [1, -1]) {
     const side = s > 0 ? 'L' : 'R';
     const hip = group(pelvis, s * 0.13, -0.04, 0, -0.55, 0, s * 0.04);
-    add(hip, cap(0.115, 0.32, M.suit), 0, -0.23, 0, 0, 0, 0, [1, 1, 1.15]);
+    add(hip, limb([[0.06, -0.47], [0.075, -0.4], [0.1, -0.26], [0.115, -0.12], [0.11, -0.02], [0.085, 0.04]], M.suit), 0, 0, 0, 0, 0, 0, [1, 1, 1.15]);
     const knee = group(hip, 0, -0.46, 0, 1.35);
     add(knee, sph(0.075, M.suit), 0, 0, 0);
-    add(knee, cap(0.065, 0.32, M.suit), 0, -0.21, 0);
+    add(knee, limb([[0.042, -0.43], [0.05, -0.34], [0.07, -0.2], [0.072, -0.1], [0.062, 0.0]], M.suit), 0, 0, 0);
     const ankle = group(knee, 0, -0.42, 0, -1.15);
     add(ankle, sph(0.055, M.skin), 0, 0, 0);
-    add(ankle, cap(0.05, 0.22, M.skin), 0, -0.15, 0);
+    add(ankle, limb([[0.04, -0.3], [0.045, -0.22], [0.055, -0.1], [0.05, 0.0]], M.skin), 0, 0, 0);
     const foot = group(ankle, 0, -0.29, 0, 0.35);
     add(foot, rbox(0.12, 0.06, 0.12, 0.025, M.skin), 0, 0, 0.03);
     for (const t of [-1, 1]) {
@@ -38,12 +41,11 @@ export function buildElite(M) {
 
   // torso, leaning forward
   const torso = rig.torso = group(pelvis, 0, 0.08, 0, 0.2);
-  add(torso, cap(0.15, 0.16, M.suit), 0, 0.12, 0, 0, 0, 0, [1.15, 1, 0.9]);
-  add(torso, rbox(0.52, 0.38, 0.34, 0.13, M.suit), 0, 0.36, 0);
+  add(torso, limb([[0.13, -0.06], [0.125, 0.06], [0.14, 0.18], [0.17, 0.3], [0.18, 0.4], [0.17, 0.48], [0.13, 0.54], [0.07, 0.58]], M.suit, 26), 0, 0, 0, 0, 0, 0, [1.45, 1, 0.95]);
   rig.chest = group(torso, 0, 0.36, 0); rig.chest.scale.setScalar(1.15);
   const neck = group(torso, 0, 0.55, 0.03, 0.45);
-  add(neck, cap(0.065, 0.16, M.skin), 0, 0.1, 0);
-  const head = rig.head = group(neck, 0, 0.27, 0.02, -0.65); head.scale.setScalar(1.3);
+  add(neck, limb([[0.09, -0.02], [0.078, 0.08], [0.07, 0.16], [0.07, 0.22]], M.skin, 16), 0, 0, 0);
+  const head = rig.head = group(neck, 0, 0.23, 0.02, -0.65); head.scale.setScalar(1.3);
   buildHead(head, M);
   rig.helmet = group(head);
 
@@ -53,10 +55,10 @@ export function buildElite(M) {
     add(sh, sph(0.1, M.suit), 0, 0, 0);
     const pad = rig['shoulder' + side] = group(sh, 0, 0, 0, 0, 0, s * -0.1);
     pad.scale.set(s < 0 ? -1.2 : 1.2, 1.2, 1.2);
-    add(sh, cap(0.085, 0.26, M.suit), 0, -0.19, 0);
+    add(sh, limb([[0.06, -0.37], [0.072, -0.3], [0.092, -0.18], [0.1, -0.08], [0.095, 0.0]], M.suit), 0, 0, 0);
     const elbow = group(sh, 0, -0.37, 0, -0.45, 0, s * -0.12);
     add(elbow, sph(0.068, M.suit), 0, 0, 0);
-    add(elbow, cap(0.072, 0.24, M.suit), 0, -0.16, 0);
+    add(elbow, limb([[0.05, -0.33], [0.056, -0.28], [0.076, -0.15], [0.078, -0.06], [0.066, 0.0]], M.suit), 0, 0, 0);
     const wr = rig['wrist' + side] = group(elbow, 0, -0.16, 0);
     wr.scale.set(s < 0 ? -1.12 : 1.12, 1.05, 1.12);
     const hand = group(elbow, 0, -0.35, 0.0, 0.2);
@@ -68,6 +70,9 @@ export function buildElite(M) {
     }
     add(hand, cap(0.015, 0.05, M.skin), s * -0.05, -0.04, 0.05, 0.7, 0, s * 0.5);
   }
+  const groups = [];
+  root.traverse((o) => { if (o.isGroup) groups.push(o); });
+  groups.forEach((g) => bake(g, false));
   return { root, rig };
 }
 
@@ -96,7 +101,7 @@ function buildHead(h, M) {
 }
 
 // ---------------------------------------------------------------- helmets
-function shell(g, M, sx = 1, sy = 1, sz = 1) {
+function helmShell(g, M, sx = 1, sy = 1, sz = 1) {
   add(g, sph(0.14, M.primary, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), 0, 0.03, -0.05, 0, 0, 0, [0.88 * sx, 0.8 * sy, 1.35 * sz]);
   add(g, ext([[-0.09, 0.0], [0.09, 0.0], [0.07, 0.035], [0, 0.05], [-0.07, 0.035]], 0.14, M.secondary), 0, 0.05, 0.11, 0.05);
   for (const s of [1, -1]) add(g, ext([[0, 0.02], [0.17, 0.03], [0.2, -0.02], [0.02, -0.05]], 0.02, M.primary), s * 0.1, 0.0, -0.06, 0, s * Math.PI / 2, 0);
@@ -104,11 +109,11 @@ function shell(g, M, sx = 1, sy = 1, sz = 1) {
 
 const HELMETS = {
   stalker(g, M) {
-    shell(g, M);
+    helmShell(g, M);
     add(g, ext([[0, 0], [0.28, 0.0], [0.33, 0.05], [0.05, 0.05]], 0.02, M.secondary), 0, 0.11, 0.1, 0, Math.PI / 2);
   },
   prowler(g, M) {
-    shell(g, M);
+    helmShell(g, M);
     for (const s of [1, -1]) {
       add(g, ext([[0, 0], [0.22, 0.06], [0.26, 0.12], [0.03, 0.05]], 0.018, M.secondary), s * 0.11, 0.05, 0.04, 0, s > 0 ? Math.PI / 2 + 0.25 : Math.PI / 2 - 0.25, 0);
       add(g, rbox(0.015, 0.02, 0.2, 0.005, M.glow), s * 0.05, 0.1, 0.0, 0.1);
@@ -116,12 +121,12 @@ const HELMETS = {
     add(g, rbox(0.04, 0.03, 0.28, 0.01, M.secondary), 0, 0.14, -0.04, 0.1);
   },
   crested(g, M) {
-    shell(g, M);
+    helmShell(g, M);
     add(g, ext([[0, 0], [0.3, 0.0], [0.42, 0.22], [0.3, 0.2], [0.08, 0.06]], 0.025, M.secondary), 0, 0.1, 0.1, 0, Math.PI / 2);
     add(g, ext([[0, 0], [0.26, 0.0], [0.36, 0.17], [0.08, 0.04]], 0.012, M.glow, 0.003), 0, 0.125, 0.07, 0, Math.PI / 2);
   },
   tempest(g, M) {
-    shell(g, M, 1.05, 1.05, 1.05);
+    helmShell(g, M, 1.05, 1.05, 1.05);
     for (const s of [1, -1]) {
       const horn = add(g, group(null), s * 0.08, 0.1, -0.08, -0.9, 0, s * -0.35);
       add(horn, cone(0.035, 0.26, M.secondary, 10), 0, 0.12, 0);
@@ -130,7 +135,7 @@ const HELMETS = {
     }
   },
   warlord(g, M) {
-    shell(g, M, 1.08, 1.1, 1.05);
+    helmShell(g, M, 1.08, 1.1, 1.05);
     add(g, ext([[0, 0], [0.12, 0.0], [0.1, 0.44], [0.04, 0.36]], 0.03, M.secondary), 0, 0.08, 0.0, -0.25, Math.PI / 2);
     for (const s of [1, -1]) {
       add(g, ext([[0, 0], [0.1, 0.0], [0.1, 0.32], [0.04, 0.26]], 0.022, M.secondary), s * 0.07, 0.07, -0.03, -0.35, Math.PI / 2, s * 0.3);
@@ -206,22 +211,26 @@ const WRISTS = {
   },
 };
 
+const THP = [[0.085, -0.4], [0.11, -0.28], [0.122, -0.14], [0.118, -0.05]];
+const SHP = [[0.058, -0.36], [0.076, -0.22], [0.08, -0.12], [0.072, -0.04]];
 const LEGS = {
   strider(t, sh, M) {
-    add(t, rbox(0.17, 0.3, 0.09, 0.04, M.primary), 0, -0.22, 0.07);
-    add(t, rbox(0.06, 0.26, 0.15, 0.02, M.secondary), 0.08, -0.22, 0);
-    add(sh, rbox(0.12, 0.3, 0.08, 0.035, M.primary), 0, -0.2, -0.06);
+    add(t, shell(THP, 0.018, -70 * D, 140 * D, M.primary), 0, 0, 0, 0, 0, 0, [1, 1, 1.18]);
+    add(t, shell([[0.1, -0.33], [0.118, -0.2], [0.12, -0.1]], 0.014, 60 * D, 60 * D, M.secondary), 0, 0, 0);
+    add(sh, shell(SHP, 0.016, 110 * D, 140 * D, M.primary), 0, 0, 0);
+    add(sh, rbox(0.012, 0.18, 0.012, 0.004, M.glow), 0, -0.2, -0.085);
   },
   raptor(t, sh, M) {
     LEGS.strider(t, sh, M);
     add(sh, ext([[0, 0], [0.12, 0.02], [0.18, -0.06], [0.04, -0.05]], 0.1, M.secondary), 0, 0.02, 0.0, 0, Math.PI / 2, -0.2);
+    bolts(t, M.metal, [[0.0, -0.2, 0.14], [0.0, -0.3, 0.12]], 0.008);
   },
   bladed(t, sh, M) {
-    add(t, rbox(0.19, 0.32, 0.1, 0.04, M.primary), 0, -0.22, 0.07);
-    add(t, rbox(0.07, 0.28, 0.16, 0.02, M.secondary), 0.08, -0.22, 0);
-    add(sh, rbox(0.13, 0.32, 0.09, 0.035, M.primary), 0, -0.2, -0.06);
+    add(t, shell([[0.09, -0.42], [0.118, -0.28], [0.13, -0.14], [0.126, -0.04]], 0.02, -80 * D, 160 * D, M.primary), 0, 0, 0, 0, 0, 0, [1, 1, 1.18]);
+    add(t, shell([[0.11, -0.35], [0.126, -0.2], [0.128, -0.1]], 0.016, 55 * D, 70 * D, M.secondary), 0, 0, 0);
+    add(sh, shell([[0.062, -0.38], [0.082, -0.22], [0.086, -0.12], [0.078, -0.03]], 0.018, 100 * D, 160 * D, M.primary), 0, 0, 0);
     add(sh, ext([[0, 0], [0.04, 0], [0.02, -0.28]], 0.02, M.blade, 0.003), 0, -0.04, -0.12);
-    add(sh, rbox(0.02, 0.24, 0.02, 0.006, M.glow), 0, -0.2, -0.105);
+    add(sh, rbox(0.014, 0.24, 0.014, 0.005, M.glow), 0, -0.2, -0.092);
   },
 };
 
@@ -229,7 +238,7 @@ export function applyElite(rig, cfg, M, changed) {
   const all = !changed;
   const set = (key, anchors, table) => {
     if (!all && changed !== key) return;
-    for (const a of anchors) { clear(a); (table[cfg[key]] || Object.values(table)[0])(a, M); }
+    for (const a of anchors) { clear(a); (table[cfg[key]] || Object.values(table)[0])(a, M); bake(a, true); }
   };
   set('helmet', [rig.helmet], HELMETS);
   set('harness', [rig.chest], HARNESS);
@@ -239,6 +248,7 @@ export function applyElite(rig, cfg, M, changed) {
     for (const s of ['L', 'R']) {
       clear(rig['thigh' + s]); clear(rig['shin' + s]);
       (LEGS[cfg.legs] || LEGS.strider)(rig['thigh' + s], rig['shin' + s], M);
+      bake(rig['thigh' + s], true); bake(rig['shin' + s], true);
     }
   }
   return rig.chest.userData.emblem;
