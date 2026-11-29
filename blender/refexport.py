@@ -5,7 +5,8 @@ sys.path.insert(0, os.path.dirname(__file__))
 from lib import reset, bake_ao, export_glb
 import refhelm
 
-APP_IDS = {'helm3': 'lighthouse', 'helm5': 'breaker', 'helm7': 'strider', 'helm8': 'bulb', 'helm9': 'trooper'}
+APP_IDS = {'helm3': 'lighthouse', 'helm5': 'breaker', 'helm7': 'strider', 'helm8': 'bulb', 'helm9': 'trooper',
+           'helm4': 'seal', 'helm10': 'riptide', 'sentry': 'sentrymk', 'paragon': 'paragon', 'overwatch': 'overwatch'}
 
 if __name__ == '__main__':
     argv = sys.argv[sys.argv.index('--') + 1:]

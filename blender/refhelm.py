@@ -374,7 +374,153 @@ def helm9(P):
     return cleanup(parts, names=('s1', 's2', 'base'))
 
 
-BUILDS = {'helm3': ('refs/helm3_profile.json', helm3), 'helm5': ('refs/helm5_profile.json', helm5), 'helm7': ('refs/helm7_profile.json', helm7), 'helm8': ('refs/helm8_profile.json', helm8), 'helm9': ('refs/helm9_profile.json', helm9)}
+def helm4(P):
+    """Seal: measured outline with a full-face canopy visor; original detailing - a crown spine that runs
+    forward to a notched brow, a raised frame round the canopy, stepped side pods and a dark jaw band."""
+    parts = []
+    base = base_from_profile(P, relax=4)
+    under, s1, s2, s3 = layers(base, 0.008, 0.015, 0.023)
+    CF = [(-0.135, 0.15), (-0.06, 0.172), (0.06, 0.172), (0.135, 0.15), (0.148, 0.05), (0.13, -0.05), (0.07, -0.12), (0.0, -0.134),
+          (-0.07, -0.12), (-0.13, -0.05), (-0.148, 0.05)]
+    CS = [(-BIG, -BIG), (-0.15, -BIG), (-0.1, -0.06), (-0.04, 0.03), (0.06, 0.05), (0.08, 0.15), (0.06, BIG), (-BIG, BIG)]
+    SPINE = ([(-0.05, -0.1), (0.05, -0.1), (0.056, BIG), (-0.056, BIG)], 'XY', 0.06, BIG)
+    canopy = carve(s1, CF, 'XZ', -BIG, BIG, 'canopy', 'visor', also=[(CS, 'YZ', -BIG, BIG)], subtract=[SPINE], limit=0.5, bevel=0.004)
+    for L in (under, s1):
+        cut(L, prism(CF, 'XZ', -BIG, BIG), 'DIFFERENCE') if False else None
+    # remove the canopy region from the base shells so the visor sits in an opening
+    for L in (s1,):
+        o = carve(L, [(-BIG, -BIG), (BIG, -BIG), (BIG, BIG), (-BIG, BIG)], 'XZ', -BIG, BIG, 'shell', limit=0.6,
+                  subtract=[(grow(CF, 0.004), 'XZ', -BIG, 0.075)])
+        if o: parts.append(o)
+    parts += [under, canopy]
+    frame = carve(s2, grow(CF, 0.016), 'XZ', -BIG, BIG, 'frame', limit=0.5, also=[(CS, 'YZ', -BIG, BIG)],
+                  subtract=[(grow(CF, 0.002), 'XZ', -BIG, 0.04)])
+    if frame: parts.append(frame)
+    sp = carve(s3, SPINE[0], 'XY', 0.05, BIG, 'spine', 'secondary', limit=0.5)
+    if sp:
+        cut(sp, prism([(-0.02, 0.1), (0.02, 0.1), (0.012, 0.13), (-0.012, 0.13)], 'XZ', -BIG, -0.05), 'DIFFERENCE')
+        parts.append(sp)
+    parts.append(carve(s2, [(-BIG, -0.12), (0.0, -0.09), (BIG, -0.08), (BIG, -0.17), (-BIG, -0.17)], 'YZ', -BIG, BIG, 'jaw', 'dark', limit=0.5,
+                       subtract=[(grow(CF, 0.016), 'XZ', -BIG, 0.04)]))
+    for sg in (1, -1):
+        half = mirror_xz([(0.11, -BIG), (BIG, -BIG), (BIG, BIG), (0.11, BIG)], sg)
+        parts.append(carve(s3, [(0.03, -0.08), (0.135, -0.08), (0.135, 0.04), (0.03, 0.04)], 'YZ', -BIG, BIG, 'pod',
+                           also=[(half, 'XY', -BIG, BIG)], bevel=0.004))
+        p2 = box('podCap', (0.012, 0.07, 0.07), (sg * 0.172, 0.085, -0.02), material='secondary', bevel=0.003)
+        parts.append(p2)
+    return cleanup(parts, names=('s0', 's1', 's2', 'base'))
+
+
+def helm10(P):
+    """Riptide: measured outline; original detailing - tapered secondary crown plate, hex-cornered visor
+    under a brow ledge, dark mouth, cheek plates and two angled vent slots per side."""
+    parts = []
+    base = base_from_profile(P, step=3, us=U_MID, angle=34)
+    under, s1, s2, s3 = layers(base, 0.008, 0.015, 0.023)
+    V = [(-0.1, 0.042), (0.1, 0.042), (0.13, 0.0), (0.104, -0.058), (-0.104, -0.058), (-0.13, 0.0)]
+    MOUTH = [(-0.08, -0.06), (0.08, -0.06), (0.06, -0.1), (-0.06, -0.1)]
+    cut(under, prism(grow(V, 0.005), 'XZ', -BIG, -0.03), 'DIFFERENCE')
+    cut(s1, prism(grow(V, 0.012), 'XZ', -BIG, -0.03), 'DIFFERENCE')
+    cut(s1, prism(MOUTH, 'XZ', -BIG, -0.05), 'DIFFERENCE')
+    for sg in (1, -1):
+        for (y0, z0) in ((-0.03, 0.12), (0.05, 0.1)):
+            cut(s1, prism([(y0, z0), (y0 + 0.05, z0 + 0.008), (y0 + 0.045, z0 + 0.024), (y0 + 0.004, z0 + 0.02)], 'YZ',
+                          (0.06 if sg > 0 else -BIG), (BIG if sg > 0 else -0.06)), 'DIFFERENCE')
+    parts += [under, s1, visor_from(base, V, 0.96)]
+    parts.append(carve(s3, [(-0.055, -BIG), (0.055, -BIG), (0.055, -0.1), (0.036, -0.05), (0.036, BIG), (-0.036, BIG), (-0.036, -0.05), (-0.055, -0.1)],
+                       'XY', 0.07, BIG, 'crown', 'secondary', limit=0.5))
+    parts.append(carve(s3, [(-0.1, 0.044), (0.1, 0.044), (0.134, 0.004), (0.15, 0.03), (0.1, 0.08), (-0.1, 0.08), (-0.15, 0.03), (-0.134, 0.004)],
+                       'XZ', -BIG, -0.06, 'brow'))
+    cut(s1, prism([(0.02, -BIG), (BIG, -BIG), (BIG, -0.075), (0.02, -0.075)], 'YZ', -BIG, BIG), 'DIFFERENCE')
+    for sg in (1, -1):
+        half = mirror_xz([(0.07, -BIG), (BIG, -BIG), (BIG, BIG), (0.07, BIG)], sg)
+        parts.append(carve(s2, [(-0.07, 0.0), (0.0, -0.004), (0.17, 0.0), (0.17, 0.09), (0.04, 0.1), (-0.03, 0.07)], 'YZ', -BIG, BIG, 'sideplate',
+                           also=[(half, 'XY', -BIG, BIG)]))
+        parts.append(carve(s3, [(0.02, -0.07), (BIG, -0.07), (BIG, -0.04), (0.04, -0.04)], 'YZ', -BIG, BIG, 'rearband',
+                           also=[(half, 'XY', -BIG, BIG)]))
+    for sg in (1, -1):
+        ck = mirror_xz([(0.07, -0.064), (0.12, -0.06), (0.15, -0.02), (0.15, -0.12), (0.1, -0.15), (0.06, -0.15)], sg)
+        parts.append(carve(s3, ck, 'XZ', -BIG, -0.02, 'cheek', subtract=[(grow(V, 0.012), 'XZ', -BIG, -0.03)]))
+    parts.append(carve(s2, [(-0.05, -0.1), (0.05, -0.1), (0.06, -0.17), (-0.06, -0.17)], 'XZ', -BIG, -0.06, 'chin'))
+    return cleanup(parts, names=('s1', 's2', 'base'))
+
+
+def helm_sentry(P):
+    """Original design: wide visor split into two panes by a centre bar, twin crown ridges,
+    angular cheek guards and a rear sensor stub."""
+    parts = []
+    base = base_from_profile(P, relax=3)
+    under, s1, s2, s3 = layers(base, 0.008, 0.015, 0.023)
+    V = [(-0.13, 0.04), (0.13, 0.04), (0.14, 0.0), (0.12, -0.04), (-0.12, -0.04), (-0.14, 0.0)]
+    for L, g in ((under, 0.004), (s1, 0.012)):
+        cut(L, prism(grow(V, g), 'XZ', -BIG, -0.04), 'DIFFERENCE')
+    parts += [under, s1, visor_from(base, V, 0.965)]
+    parts.append(carve(s3, [(-0.012, -0.06), (0.012, -0.06), (0.012, 0.06), (-0.012, 0.06)], 'XZ', -BIG, -0.06, 'bar'))
+    parts.append(carve(s2, [(-0.15, 0.04), (0.15, 0.04), (0.15, 0.07), (-0.15, 0.07)], 'XZ', -BIG, -0.02, 'brow'))
+    for sg in (1, -1):
+        parts.append(carve(s3, mirror_xz([(0.03, -0.11), (0.05, -0.11), (0.05, BIG), (0.03, BIG)], sg), 'XY', 0.07, BIG, 'ridge', 'secondary', limit=0.5))
+        parts.append(carve(s3, mirror_xz([(0.05, -0.044), (0.15, -0.044), (0.16, -0.1), (0.1, -0.16), (0.05, -0.16)], sg), 'XZ', -BIG, 0.0, 'cheek'))
+    parts.append(carve(s2, [(-0.03, -0.05), (0.03, -0.05), (0.03, -0.17), (-0.03, -0.17)], 'XZ', -BIG, -0.05, 'chin', 'dark'))
+    parts.append(carve(s2, [(0.06, -0.1), (BIG, -0.1), (BIG, -0.05), (0.06, -0.05)], 'YZ', -BIG, BIG, 'rearband', 'secondary', limit=0.5))
+    parts.append(cyl('stub', 0.012, 0.05, (0.07, 0.17, 0.06), (70, 0, 0), 'metal', seg=12, bevel=0.002))
+    return cleanup(parts, names=('s1', 's2', 'base'))
+
+
+def helm_paragon(P):
+    """Original design: chevron visor pointing down, forehead plate with three grooves,
+    louvered side plates and a squared chin guard."""
+    parts = []
+    base = base_from_profile(P, step=3, us=U_MID, angle=34)
+    under, s1, s2, s3 = layers(base, 0.008, 0.015, 0.023)
+    V = [(-0.13, 0.03), (0.13, 0.03), (0.12, -0.0), (0.03, -0.05), (0.0, -0.06), (-0.03, -0.05), (-0.12, 0.0)]
+    for L, g in ((under, 0.004), (s1, 0.012)):
+        cut(L, prism(grow(V, g), 'XZ', -BIG, -0.04), 'DIFFERENCE')
+    parts += [under, s1, visor_from(base, V, 0.965)]
+    fp = carve(s2, [(-0.08, 0.04), (0.08, 0.04), (0.055, 0.13), (-0.055, 0.13)], 'XZ', -BIG, -0.06, 'forehead', 'secondary')
+    if fp:
+        for x in (-0.03, 0.0, 0.03):
+            cut(fp, prism([(x - 0.004, 0.06), (x + 0.004, 0.06), (x + 0.004, 0.12), (x - 0.004, 0.12)], 'XZ', -BIG, -0.1), 'DIFFERENCE')
+        parts.append(fp)
+    for sg in (1, -1):
+        half = mirror_xz([(0.08, -BIG), (BIG, -BIG), (BIG, BIG), (0.08, BIG)], sg)
+        sp = carve(s2, [(-0.08, -0.03), (0.12, -0.03), (0.14, 0.09), (-0.04, 0.09)], 'YZ', -BIG, BIG, 'side', also=[(half, 'XY', -BIG, BIG)])
+        if sp:
+            for k in range(4):
+                z = -0.01 + k * 0.025
+                cut(sp, prism([(-0.03, z), (0.1, z), (0.1, z + 0.006), (-0.03, z + 0.006)], 'YZ', -BIG, BIG), 'DIFFERENCE')
+            parts.append(sp)
+        parts.append(carve(s3, mirror_xz([(0.04, -0.06), (0.14, -0.03), (0.15, -0.12), (0.04, -0.15)], sg), 'XZ', -BIG, -0.02, 'cheek'))
+    parts.append(carve(s3, [(-0.04, -0.07), (0.04, -0.07), (0.04, -0.17), (-0.04, -0.17)], 'XZ', -BIG, -0.05, 'chin', 'secondary'))
+    return cleanup(parts, names=('s1', 's2', 'base'))
+
+
+def helm_overwatch(P):
+    """Original design: narrow visor slit, monocular sensor pod on the right, crest fin,
+    and overlapping hood plates down the back."""
+    parts = []
+    base = base_from_profile(P)
+    under, s1, s2, s3 = layers(base, 0.008, 0.015, 0.023)
+    V = [(-0.12, 0.02), (0.12, 0.02), (0.13, 0.0), (0.11, -0.02), (-0.11, -0.02), (-0.13, 0.0)]
+    for L, g in ((under, 0.004), (s1, 0.01)):
+        cut(L, prism(grow(V, g), 'XZ', -BIG, -0.04), 'DIFFERENCE')
+    parts += [under, s1, visor_from(base, V, 0.97)]
+    parts.append(carve(s3, [(-0.012, -BIG), (0.012, -BIG), (0.008, BIG), (-0.008, BIG)], 'XY', 0.1, BIG, 'fin', 'secondary', limit=0.5))
+    for k, (z0, z1) in enumerate(((0.06, 0.1), (0.0, 0.05), (-0.07, -0.01))):
+        parts.append(carve(s2 if k % 2 else s3, [(0.02 + k * 0.01, z0), (BIG, z0 - 0.02), (BIG, z1), (0.02 + k * 0.01, z1)], 'YZ', -BIG, BIG,
+                           f'hood{k}', limit=0.5))
+    for sg in (1, -1):
+        parts.append(carve(s3, mirror_xz([(0.05, -0.03), (0.15, -0.03), (0.15, -0.14), (0.06, -0.16)], sg), 'XZ', -BIG, -0.02, 'cheek'))
+    pod = cyl('pod', 0.03, 0.05, (0.1, -0.15, 0.05), (90, 0, 0), 'dark', seg=16, bevel=0.003)
+    lens = cyl('lens', 0.018, 0.01, (0.1, -0.177, 0.05), (90, 0, 0), 'glow', seg=16)
+    parts += [pod, lens]
+    parts.append(carve(s2, [(-0.15, 0.03), (0.15, 0.03), (0.15, 0.065), (-0.15, 0.065)], 'XZ', -BIG, -0.02, 'brow'))
+    return cleanup(parts, names=('s1', 's2', 'base'))
+
+
+BUILDS = {'helm3': ('refs/helm3_profile.json', helm3), 'helm5': ('refs/helm5_profile.json', helm5), 'helm7': ('refs/helm7_profile.json', helm7), 'helm8': ('refs/helm8_profile.json', helm8), 'helm9': ('refs/helm9_profile.json', helm9),
+          'helm4': ('refs/helm4_profile.json', helm4), 'helm10': ('refs/helm10_profile.json', helm10),
+          'sentry': ('refs/helm9_profile.json', helm_sentry), 'paragon': ('refs/helm5_profile.json', helm_paragon),
+          'overwatch': ('refs/helm7_profile.json', helm_overwatch)}
 
 
 def ortho_colour(out_dir, prefix, size=0.46, res=420):
