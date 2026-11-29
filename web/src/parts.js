@@ -166,7 +166,13 @@ export function bake(root, deep = true) {
         victims.push(c);
         _m.multiplyMatrices(_inv, c.matrixWorld);
         let g = c.geometry.index ? c.geometry.toNonIndexed() : c.geometry.clone();
-        for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(name)) g.deleteAttribute(name);
+        const keepColor = !!(c.material && c.material.vertexColors);
+        for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].concat(keepColor ? ['color'] : []).includes(name)) g.deleteAttribute(name);
+        if (keepColor && g.attributes.color && g.attributes.color.normalized) {
+          const src = g.attributes.color; const f = new Float32Array(src.count * 4);
+          for (let i = 0; i < src.count; i++) { f[i * 4] = src.getX(i); f[i * 4 + 1] = src.getY(i); f[i * 4 + 2] = src.getZ(i); f[i * 4 + 3] = src.itemSize > 3 ? src.getW(i) : 1; }
+          g.setAttribute('color', new THREE.BufferAttribute(f, 4));
+        }
         if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
         g.clearGroups();
         g.applyMatrix4(_m);

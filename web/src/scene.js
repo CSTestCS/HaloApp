@@ -7,6 +7,7 @@ import { buildElite, applyElite } from './elite.js';
 import { SPECIES, FINISHES, EFFECTS, findItem, color } from './catalog.js';
 import { emblemCanvas } from './emblem.js';
 import { applyPose, SPARTAN_POSES, ELITE_POSES } from './poses.js';
+import { syncModelMaterials } from './models.js';
 
 const QUALITY = {
   low: { ratio: 1, aa: false, fps: 30 },
@@ -179,6 +180,7 @@ export class Stage {
       pos = this.species === 'elite' ? applyElite(this.char.rig, cfg, M, changed) : applySpartan(this.char.rig, cfg, M, changed);
     }
     this.updateEmblem(cfg);
+    syncModelMaterials(M);
     if (changed === 'effect' || !changed) this.setEffect(cfg.effect);
     if (changed === 'pose' || !changed) this.pose(cfg.pose);
   }
@@ -286,7 +288,7 @@ export class Stage {
       if (r.jaw) r.jaw.rotation.x = B.jaw.rot.x + Math.max(0, Math.sin(time * 0.7)) * 0.08;
       r.pelvis.position.y = B.pelvis.pos.y + b * 0.005;
     }
-    if (this.prismatic) { this.M.visor.color.setHSL((time * 0.08) % 1, 0.75, 0.6); this.M.visor.emissive.copy(this.M.visor.color).multiplyScalar(0.28); }
+    if (this.prismatic) { this.M.visor.color.setHSL((time * 0.08) % 1, 0.75, 0.6); this.M.visor.emissive.copy(this.M.visor.color).multiplyScalar(0.28); syncModelMaterials(this.M); }
     if (this.effect) this.effect.tick(time, dt);
     this.renderer.render(this.scene, this.camera);
   }

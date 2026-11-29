@@ -5,6 +5,7 @@
 // gap these panels leave, so its outline is defined by the armor around it.
 import { add, group, limb, shell, cyl, torus, rbox, sph } from './parts.js';
 import { panel, profileFn } from './panel.js';
+import { addModel, hasModel } from './models.js';
 
 const D = Math.PI / 180;
 const OP = [[0.112, -0.165], [0.136, -0.115], [0.149, -0.045], [0.153, 0.025], [0.148, 0.085], [0.128, 0.14], [0.088, 0.178], [0.035, 0.194], [0.0, 0.197]];
@@ -118,5 +119,5 @@ const RECIPES = {
   riptide: { vw: 54, sz: 1.05, peak: 0.065, stripe: true, ridgeW: 0.05, ears: false, cornerW: 0.04, cornerH: 0.04, desc: 'Peaked helmet with a wide accent stripe.' },
 };
 
-export const HS_HELMETS = Object.fromEntries(Object.entries(RECIPES).map(([id, o]) => [id, (g, M) => H(g, M, o, id)]));
+export const HS_HELMETS = Object.fromEntries(Object.entries(RECIPES).map(([id, o]) => [id, (g, M) => (hasModel('helm_' + id) ? addModel(g, 'helm_' + id, M) : H(g, M, o, id))]));
 export const HS_HELMET_DESC = Object.fromEntries(Object.entries(RECIPES).map(([id, o]) => [id, o.desc]));

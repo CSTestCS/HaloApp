@@ -11,8 +11,9 @@
     "three": "0.160.0"
   },
   "devDependencies": {
-    "esbuild": "0.24.0",
+    "@fontsource/oxanium": "5.1.0",
     "@fontsource/rajdhani": "5.1.0",
-    "@fontsource/oxanium": "5.1.0"
+    "@gltf-transform/cli": "^4.1.1",
+    "esbuild": "0.24.0"
   }
 }

@@ -6,7 +6,7 @@ A 3D military sci-fi armor customizer for Android, built for the **B130DL (Andro
 
 ## Install on the phone
 
-1. Copy `dist/Armory-v1.7.apk` to the phone. You can download it from GitHub in the phone's browser, or copy it over USB.
+1. Copy `dist/Armory-v1.8.apk` to the phone. You can download it from GitHub in the phone's browser, or copy it over USB.
 2. Open the APK. If Android blocks it, allow the prompt: **Settings → Apps → Special app access → Install unknown apps → (your browser / Files app) → Allow**.
 3. Launch **Armory**. It runs in landscape.
 
@@ -51,3 +51,17 @@ cd ../android && ./gradlew assembleRelease # needs the Android SDK (ANDROID_HOME
 Every push also builds the APK through GitHub Actions (`.github/workflows/build-apk.yml`).
 
 To tune the economy, edit the prices in `web/src/catalog.js` and the rewards in `web/src/state.js` (`SAVE_BASE_REWARD`, `SAVE_PREMIUM_BONUS`, starting credits).
+
+## Blender models
+
+Some armor is modelled in Blender (`blender/*.py`, run headless) instead of in code:
+
+```bash
+blender/make_models.sh   # needs Blender 4.2 (set BLENDER=/path/to/blender) and `npm install` in web/
+cd web && npm run build  # embeds web/models/*.glb into the app bundle
+```
+
+The scripts build each piece from a sculpted base shell, an outer armor skin cut into plates with
+front/side/top-view outlines, booleans for vents and slots, and bevels. They then bake ambient
+occlusion into vertex colors and export glTF. `make_models.sh` meshopt-compresses the models, and the
+app decodes them offline and swaps in its recolorable materials.

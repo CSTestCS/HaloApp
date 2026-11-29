@@ -1,5 +1,6 @@
 // App controller: menus, shop flow, saving, loadouts.
 import { Stage } from './scene.js';
+import { loadModels } from './models.js';
 import { SPECIES, PALETTE, EMBLEM_FG, EMBLEM_BG, ownKey, findItem, color, rankFor } from './catalog.js';
 import { profile, persist, isOwned, emblemOwned, buy, defaultsFor, unownedIn, saveCharacter, deleteSave,
   configHash, premiumCount, SAVE_BASE_REWARD, SAVE_PREMIUM_BONUS, MAX_SAVES } from './state.js';
@@ -27,7 +28,9 @@ async function boot() {
   bootProgress(0.15);
   await new Promise((r) => setTimeout(r, 60));
   try { await document.fonts.load('600 14px Rajdhani'); await document.fonts.load('700 14px Oxanium'); } catch (e) { /* ignore */ }
-  bootProgress(0.4);
+  bootProgress(0.3);
+  await loadModels();
+  bootProgress(0.45);
   stage = new Stage($('stage'), profile.settings.quality);
   window.__stage = stage; window.__SPECIES = SPECIES; window.__EXTRA = { EMBLEM_FG, EMBLEM_BG };
   bootProgress(0.7);
