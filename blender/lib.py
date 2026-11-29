@@ -173,13 +173,22 @@ def apply_mods(o):
 
 
 def cut(o, cutter, op='DIFFERENCE', apply=True, keep=False):
-    m = o.modifiers.new('bool', 'BOOLEAN')
-    m.operation = op
-    m.solver = 'EXACT'
-    m.object = cutter
-    if apply:
+    if not apply:
+        m = o.modifiers.new('bool', 'BOOLEAN'); m.operation = op; m.solver = 'EXACT'; m.object = cutter
+    else:
+        # exact boolean first; on a mesh that is not watertight it can wipe most of the object,
+        # so fall back to the fast solver (and finally keep the original) when that happens
+        before = o.data.copy(); n0 = len(o.data.vertices)
         bpy.context.view_layer.objects.active = o
-        bpy.ops.object.modifier_apply(modifier=m.name)
+        for solver in ('EXACT', 'FAST', None):
+            if solver is None:
+                o.data = before; print('CUT FAILED', o.name); break
+            m = o.modifiers.new('bool', 'BOOLEAN'); m.operation = op; m.solver = solver; m.object = cutter
+            bpy.ops.object.modifier_apply(modifier=m.name)
+            n1 = len(o.data.vertices)
+            if op != 'DIFFERENCE' or n1 > 0.4 * n0:
+                break
+            o.data = before.copy()
     if not keep:
         bpy.data.objects.remove(cutter, do_unlink=True)
     return o

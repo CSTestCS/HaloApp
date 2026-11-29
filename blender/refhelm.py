@@ -268,7 +268,39 @@ def helm5(P):
     return cleanup(parts, names=('s1', 's2', 'base'))
 
 
-BUILDS = {'helm3': ('refs/helm3_profile.json', helm3), 'helm5': ('refs/helm5_profile.json', helm5)}
+def helm7(P):
+    """SpartanHelm7 (strider): smooth olive shell; wide wraparound visor; blue crown stripe with a dark
+    recess at its front; recessed dark side windows; dark mouth and lower back; flared chin band."""
+    parts = []
+    base = base_from_profile(P)
+    under, s1, s2, s3 = layers(base, 0.009, 0.016, 0.024)
+    V = [(-0.11, 0.036), (0.11, 0.036), (0.12, 0.0), (0.104, -0.028), (0.06, -0.04), (-0.06, -0.04), (-0.104, -0.028), (-0.12, 0.0)]
+    cut(under, prism(grow(V, 0.005), 'XZ', -BIG, -0.03), 'DIFFERENCE')
+    parts += [under, visor_from(base, V, 0.95)]
+    MOUTH = [(-0.09, -0.03), (0.09, -0.03), (0.062, -0.085), (0.036, -0.1), (-0.036, -0.1), (-0.062, -0.085)]
+    # main olive shell with the dark openings cut through it
+    cut(s1, prism(grow(V, 0.012), 'XZ', -BIG, -0.03), 'DIFFERENCE')
+    cut(s1, prism(MOUTH, 'XZ', -BIG, -0.05), 'DIFFERENCE')
+    cut(s1, prism([(-0.115, 0.09), (-0.095, 0.078), (-0.04, 0.074), (0.06, 0.078), (0.1, 0.088), (0.112, 0.105), (0.098, 0.124), (0.0, 0.132), (-0.09, 0.124), (-0.115, 0.108)], 'YZ', -BIG, BIG), 'DIFFERENCE')
+    cut(s1, prism([(0.0, -BIG), (BIG, -BIG), (BIG, -0.03), (0.03, -0.03), (0.0, -0.06)], 'YZ', -BIG, BIG), 'DIFFERENCE')
+    cut(s1, prism([(-0.034, 0.098), (0.034, 0.098), (0.034, 0.142), (-0.034, 0.142)], 'XZ', -BIG, -0.08), 'DIFFERENCE')
+    cut(s1, prism([(-0.036, 0.088), (0.036, 0.088), (0.03, 0.17), (-0.03, 0.17)], 'XY', 0.02, BIG), 'DIFFERENCE')
+    parts.append(s1)
+    # blue crown stripe
+    parts.append(carve(s2, [(-0.046, -BIG), (0.046, -BIG), (0.036, 0.09), (-0.036, 0.09)], 'XY', 0.136, BIG, 'stripe', 'secondary'))
+    # brow lamp
+    parts.append(carve(s2, [(-0.034, 0.059), (0.034, 0.059), (0.034, 0.07), (-0.034, 0.07)], 'XZ', -BIG, -0.1, 'lamp', 'accentWhite'))
+    # visor frame lip (raised rim round the top of the visor)
+    vf = carve(s3, grow(V, 0.022), 'XZ', -BIG, -0.04, 'vframe', subtract=[(grow(V, 0.006), 'XZ', -BIG, -0.03), (grow(MOUTH, 0.004), 'XZ', -BIG, -0.03)])
+    if vf: parts.append(vf)
+    # flared chin band and back step
+    parts.append(carve(s3, [(-BIG, -0.094), (0.02, -0.098), (0.04, -0.13), (-BIG, -0.17)], 'YZ', -BIG, BIG, 'chinband', limit=0.5,
+                       subtract=[([(-0.03, -0.098), (0.03, -0.098), (0.03, -0.13), (-0.03, -0.13)], 'XZ', -BIG, -0.05)]))
+    parts.append(carve(s2, [(0.1, -0.062), (BIG, -0.062), (BIG, -0.03), (0.1, -0.03)], 'YZ', -BIG, BIG, 'backstep'))
+    return cleanup(parts, names=('s1', 's2', 'base'))
+
+
+BUILDS = {'helm3': ('refs/helm3_profile.json', helm3), 'helm5': ('refs/helm5_profile.json', helm5), 'helm7': ('refs/helm7_profile.json', helm7)}
 
 
 def ortho_colour(out_dir, prefix, size=0.46, res=420):
