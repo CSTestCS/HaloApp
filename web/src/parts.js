@@ -281,6 +281,7 @@ export function makeMaterials() {
     skin: new THREE.MeshStandardMaterial({ color: 0x4b4a46, side: THREE.DoubleSide, metalness: 0.05, roughness: 0.75, bumpMap: scaleBump(), bumpScale: 0.8 }),
     eye: new THREE.MeshBasicMaterial({ color: 0xffb347, toneMapped: false }),
     mouth: new THREE.MeshStandardMaterial({ color: 0x2a1416, roughness: 0.5 }),
+    mouth2: new THREE.MeshStandardMaterial({ color: 0x8a2a3a, roughness: 0.35 }),
     tooth: new THREE.MeshStandardMaterial({ color: 0xcfc6ae, roughness: 0.4 }),
     emblem: new THREE.MeshStandardMaterial({ transparent: true, metalness: 0.2, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -4 }),
     accentWhite: new THREE.MeshStandardMaterial({ color: 0xe4e4dc, roughness: 0.5 }),

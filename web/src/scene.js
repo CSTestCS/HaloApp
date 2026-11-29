@@ -20,7 +20,7 @@ const FOCUS = {
     shoulderR: [1.5, 2.3, 1.62], arms: [1.15, 2.9, 1.3], legs: [0.55, 3.2, 0.8],
   },
   elite: {
-    full: [1.15, 5.9, 1.35], head: [2.0, 2.4, 2.1], chest: [1.62, 3.3, 1.78], arms: [1.35, 3.6, 1.5], legs: [0.7, 3.8, 0.95],
+    full: [1.05, 6.0, 1.3], head: [1.72, 3.0, 1.85], chest: [1.45, 3.3, 1.65], arms: [1.3, 3.8, 1.45], legs: [0.55, 3.8, 0.85],
   },
 };
 const FOCUS_YAW = { shoulderL: 0.7, shoulderR: -0.7, arms: 0.35 };
@@ -133,6 +133,7 @@ export class Stage {
     const built = species === 'elite' ? buildElite(this.M) : buildSpartan(this.M);
     this.char = built;
     this.cfg = { ...cfg };
+    this.yaw = 0.35; this.yawVel = 0;
     this.turn.add(built.root);
     this.applyAll();
     // ground the feet
@@ -202,7 +203,7 @@ export class Stage {
     const set = FOCUS[this.species] || FOCUS.spartan;
     const f = set[name] || set.full;
     this.camTarget = { look: f[0], dist: f[1], h: f[2] };
-    this.yawTarget = FOCUS_YAW[name] !== undefined ? FOCUS_YAW[name] : (name === 'full' ? null : 0.25);
+    this.yawTarget = FOCUS_YAW[name] !== undefined ? FOCUS_YAW[name] : (name === 'full' ? null : (this.species === 'elite' && name === 'head' ? 1.0 : 0.25));
     this.zoom = 1;
   }
 
@@ -245,11 +246,17 @@ export class Stage {
     if (this.char) {
       const r = this.char.rig;
       const b = Math.sin(time * 1.6);
-      r.torso.rotation.x = (this.species === 'elite' ? 0.2 : 0) + b * 0.012;
-      r.head.rotation.y = Math.sin(time * 0.45) * 0.12;
-      r.head.rotation.x = (this.species === 'elite' ? -0.65 : 0) + Math.sin(time * 0.33) * 0.04;
-      if (r.armL) { r.armL.rotation.z = r.armL.userData.baseZ + b * 0.01; r.armR.rotation.z = r.armR.userData.baseZ - b * 0.01; }
-      r.pelvis.position.y = (this.species === 'elite' ? 1.16 : 1.0) + b * 0.004;
+      if (!r._base) {
+        r._base = {};
+        for (const k of ['torso', 'head', 'armL', 'armR', 'pelvis', 'jaw']) if (r[k]) r._base[k] = { rot: r[k].rotation.clone(), pos: r[k].position.clone() };
+      }
+      const B = r._base;
+      r.torso.rotation.x = B.torso.rot.x + b * 0.015;
+      r.head.rotation.y = B.head.rot.y + Math.sin(time * 0.45) * 0.1;
+      r.head.rotation.x = B.head.rot.x + Math.sin(time * 0.33) * 0.04;
+      if (r.armL) { r.armL.rotation.z = B.armL.rot.z + b * 0.012; r.armR.rotation.z = B.armR.rot.z - b * 0.012; }
+      if (r.jaw) r.jaw.rotation.x = B.jaw.rot.x + Math.max(0, Math.sin(time * 0.7)) * 0.08;
+      r.pelvis.position.y = B.pelvis.pos.y + b * 0.005;
     }
     if (this.prismatic) { this.M.visor.color.setHSL((time * 0.08) % 1, 0.75, 0.6); this.M.visor.emissive.copy(this.M.visor.color).multiplyScalar(0.28); }
     if (this.effect) this.effect.tick(time, dt);

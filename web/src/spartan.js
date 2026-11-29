@@ -65,6 +65,7 @@ export function buildSpartan(M) {
     rig['knee' + side] = group(knee);
 
     const ankle = group(knee, 0, -0.43, 0, -0.03);
+    rig['hipJ' + side] = hip; rig['kneeJ' + side] = knee; rig['ankleJ' + side] = ankle;
     add(ankle, torus(0.044, 0.012, M.dark, Math.PI * 2, 6, 18), 0, 0.01, 0, Math.PI / 2);
     add(ankle, ext([[-0.065, 0.05], [-0.07, -0.02], [-0.06, -0.068], [0.16, -0.068], [0.19, -0.05], [0.185, -0.025], [0.11, 0.0], [0.06, 0.03], [0.05, 0.075], [-0.055, 0.085]], 0.1, M.primary, 0.012), 0, 0, 0, 0, -Math.PI / 2, 0);
     add(ankle, rbox(0.108, 0.024, 0.275, 0.008, M.dark), 0, -0.074, 0.06);
@@ -79,7 +80,7 @@ export function buildSpartan(M) {
   const torso = rig.torso = group(pelvis, 0, 0.06, 0);
   add(torso, limb(TORSO, M.suit, 26), 0, 0, 0, 0, 0, 0, [TSX, 1, TSZ]);
   rig.chest = group(torso);
-  const neck = group(torso, 0, 0.47, 0.005);
+  const neck = rig.neck = group(torso, 0, 0.47, 0.005);
   add(neck, limb([[0.058, 0.0], [0.054, 0.08], [0.05, 0.14]], M.suit, 14));
   add(neck, torus(0.056, 0.01, M.dark, Math.PI * 2, 6, 18), 0, 0.03, 0, Math.PI / 2);
   const head = rig.head = group(neck, 0, 0.18, 0.012);
@@ -90,7 +91,6 @@ export function buildSpartan(M) {
   for (const s of [1, -1]) {
     const side = s > 0 ? 'L' : 'R';
     const sh = group(torso, s * 0.215, 0.44, -0.01, 0, 0, s * 0.1);
-    sh.userData.baseZ = s * 0.1;
     add(sh, sph(0.074, M.suit, 16, 12), 0, 0, 0, 0, 0, 0, [1, 0.95, 1.05]);
     rig['shoulder' + side] = group(sh, 0, 0, 0, 0, 0, s * -0.02);
     if (s < 0) rig['shoulder' + side].scale.x = -1;
@@ -103,10 +103,13 @@ export function buildSpartan(M) {
     rig['wrist' + side] = group(elbow);
     if (s < 0) rig['wrist' + side].scale.x = -1;
     const hand = group(elbow, 0, -0.262, 0.005, 0.06);
-    buildHand(hand, M, s);
+    buildHand(hand, M, s, true);
+    rig['hand' + side] = hand;
     rig['elbow' + side] = elbow;
     rig['arm' + side] = sh;
   }
+
+  poseSpartan(rig);
 
   // merge static meshes on every bone to keep draw calls low
   const groups = [];
@@ -115,18 +118,47 @@ export function buildSpartan(M) {
   return { root, rig };
 }
 
-function buildHand(h, M, s) {
+/**
+ * Heroic combat-ready stance: wide planted feet, weight on the back leg,
+ * torso twisted toward the viewer, lead fist raised, rear fist clenched low.
+ */
+function poseSpartan(r) {
+  const set = (o, x, y, z) => o.rotation.set(x, y, z);
+  r.pelvis.rotation.set(0.02, 0.32, -0.03);
+  r.pelvis.position.y = 0.95;
+  // lead (left) leg forward and bent, rear (right) leg braced back
+  set(r.hipJL, -0.5, -0.1, 0.16);
+  set(r.kneeJL, 0.62, 0, 0);
+  set(r.ankleJL, -0.14, 0.12, -0.13);
+  set(r.hipJR, 0.32, 0.12, -0.17);
+  set(r.kneeJR, 0.28, 0, 0);
+  set(r.ankleJR, -0.6, -0.3, 0.15);
+  // torso counter-twists to face forward, leaning into the stance
+  set(r.torso, 0.1, -0.42, 0.05);
+  set(r.neck, -0.05, 0.05, -0.02);
+  set(r.head, 0.1, -0.05, 0.04);
+  // lead arm up and forward, fist at chest height
+  set(r.armL, -0.75, 0.2, 0.32);
+  set(r.elbowL, -1.55, 0.25, 0.1);
+  set(r.handL, 0.15, 0, -0.2);
+  // rear arm angled out, fist clenched at the hip
+  set(r.armR, 0.25, -0.1, -0.32);
+  set(r.elbowR, -0.55, -0.1, 0.05);
+  set(r.handR, 0.1, 0, 0.15);
+}
+
+function buildHand(h, M, s, fist = false) {
   add(h, rbox(0.032, 0.085, 0.082, 0.013, M.dark), 0, -0.04, 0);
   add(h, rbox(0.012, 0.058, 0.068, 0.005, M.primary), s * 0.018, -0.035, 0);
   for (let i = 0; i < 4; i++) {
     const z = 0.03 - i * 0.02;
-    const f = group(h, s * 0.002, -0.082, z, 0, 0, -s * (0.25 + i * 0.05));
+    const f = group(h, s * 0.002, -0.082, z, 0, 0, -s * (fist ? 1.45 : 0.25 + i * 0.05));
     add(f, cap(0.0095, 0.024, M.dark), 0, -0.02, 0);
     add(f, rbox(0.008, 0.018, 0.014, 0.003, M.primary), s * 0.009, -0.02, 0);
-    const f2 = group(f, 0, -0.042, 0, 0, 0, -s * 0.6);
+    const f2 = group(f, 0, -0.042, 0, 0, 0, -s * (fist ? 1.5 : 0.6));
     add(f2, cap(0.0085, 0.02, M.dark), 0, -0.017, 0);
   }
-  const t = group(h, -s * 0.006, -0.03, 0.042, 0.55, 0, -s * 0.35);
+  const t = group(h, -s * 0.006, -0.03, 0.042, fist ? 0.9 : 0.55, 0, -s * (fist ? 0.9 : 0.35));
   add(t, cap(0.011, 0.026, M.dark), 0, -0.024, 0);
 }
 
