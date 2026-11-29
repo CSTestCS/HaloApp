@@ -1,5 +1,7 @@
 import { SPARTAN_EXTRA } from './spartan.js';
+import { SPARTAN_HELMET_DESC } from './helmets.js';
 import { ELITE_EXTRA } from './elite.js';
+import { ELITE_HELMET_DESC } from './elitehead.js';
 import { SPARTAN_POSES, ELITE_POSES } from './poses.js';
 
 // Item catalog: every customizable slot, every item and its credit price.
@@ -225,6 +227,7 @@ SPARTAN.shoulder.push(...SPARTAN_EXTRA.shoulder);
 SPARTAN.wrist.push(...SPARTAN_EXTRA.wrist);
 SPARTAN.utility.push(...SPARTAN_EXTRA.utility);
 SPARTAN.knees.push(...SPARTAN_EXTRA.knees);
+SPARTAN.helmet.forEach((h) => { if (SPARTAN_HELMET_DESC[h.id]) h.desc = SPARTAN_HELMET_DESC[h.id]; });
 
 const poseItems = (list) => list.map(({ id, name, desc }) => ({ id, name, desc, price: 0 }));
 
@@ -293,6 +296,7 @@ ELITE.harness.push(...ELITE_EXTRA.harness);
 ELITE.shoulder.push(...ELITE_EXTRA.shoulder);
 ELITE.wrist.push(...ELITE_EXTRA.wrist);
 ELITE.legs.push(...ELITE_EXTRA.legs);
+ELITE.helmet.forEach((h) => { if (ELITE_HELMET_DESC[h.id]) h.desc = ELITE_HELMET_DESC[h.id]; });
 
 // Ordered menu definition per species. `items` refers to a list above.
 export const SPECIES = {

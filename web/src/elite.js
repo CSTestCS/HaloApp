@@ -1,5 +1,6 @@
 // Procedural tall alien warrior ("Elite" in the menus). Original design:
 // reptilian, digitigrade legs, crested armor with glowing energy seams.
+import { buildEliteHead, ELITE_HELMETS } from './elitehead.js';
 import { rbox, box, cap, sph, cyl, cone, torus, ext, add, group, clear, limb, shell, bolts, bake } from './parts.js';
 
 const D = Math.PI / 180;
@@ -36,7 +37,8 @@ export function buildElite(M) {
     add(knee, limb([[0.042, -0.43], [0.05, -0.34], [0.07, -0.2], [0.072, -0.1], [0.062, 0.0]], M.suit), 0, 0, 0);
     const ankle = group(knee, 0, -0.42, 0);
     add(ankle, sph(0.058, M.skin, 14, 10), 0, 0, 0);
-    add(ankle, limb([[0.046, -0.3], [0.05, -0.22], [0.06, -0.1], [0.055, 0.0]], M.skin), 0, 0, 0, 0, 0, 0, [1.1, 1, 1]);
+    add(ankle, limb([[0.07, -0.3], [0.068, -0.22], [0.072, -0.1], [0.06, 0.0]], M.skin), 0, 0, 0, 0, 0, 0, [1.15, 1, 1.05]);
+    add(ankle, shell([[0.075, -0.27], [0.08, -0.18], [0.075, -0.08]], 0.016, 120 * D, 120 * D, M.secondary, 18), 0, 0, 0);
     add(ankle, cone(0.02, 0.09, M.tooth, 6), 0, -0.02, -0.05, -2.3, 0, 0);
     const foot = group(ankle, 0, -0.3, 0);
     buildFoot(foot, M, s);
@@ -53,8 +55,8 @@ export function buildElite(M) {
   const neck = rig.neck = group(torso, 0, 0.55, 0.03);
   add(neck, limb([[0.095, -0.02], [0.08, 0.08], [0.07, 0.16], [0.068, 0.24]], M.skin, 16), 0, 0, 0, 0, 0, 0, [1, 1, 1.15]);
   for (let i = 0; i < 4; i++) add(neck, cone(0.014, 0.05, M.skin, 5), 0, 0.03 + i * 0.06, -0.07, -1.9, 0, 0);
-  const head = rig.head = group(neck, 0, 0.25, 0.02); head.scale.setScalar(1.3);
-  buildHead(head, M, rig);
+  const head = rig.head = group(neck, 0, 0.25, 0.02); head.scale.setScalar(1.6);
+  buildEliteHead(head, M, rig);
   rig.helmet = group(head);
 
   for (const s of [1, -1]) {
@@ -79,7 +81,9 @@ export function buildElite(M) {
   return { root, rig };
 }
 
-function buildFoot(f, M, s) {
+function buildFoot(f0, M, s) {
+  // big, heavy clawed feet
+  const f = group(f0, 0, 0.04, 0.02); f.scale.setScalar(1.75);
   // broad clawed foot: padded sole, three long splayed toes, rear dewclaw
   add(f, sph(0.075, M.skin, 18, 12), 0, -0.01, 0.03, 0, 0, 0, [1.35, 0.55, 1.35]);
   add(f, rbox(0.1, 0.03, 0.08, 0.012, M.secondary), 0, 0.028, 0.03, 0.15);
@@ -510,6 +514,9 @@ export const ELITE_EXTRA = {
   wrist: eRegister(WRISTS, E_WRISTS.map(([a, b, c, d]) => [a, b, c, { add: d }]), eWristFrom),
   legs: eRegister(LEGS, E_LEGS, eLegsFrom),
 };
+
+// frill-crested helmets built around the new head replace the earlier designs
+Object.assign(HELMETS, ELITE_HELMETS);
 
 export function applyElite(rig, cfg, M, changed) {
   const all = !changed;

@@ -1,5 +1,6 @@
 // Procedural armored super-soldier ("Spartan" in the menus). Original design.
 // A human body in a ribbed undersuit with curved armor plates wrapped over it.
+import { SPARTAN_HELMETS } from './helmets.js';
 import { rbox, box, cap, sph, cyl, cone, torus, ext, plane, add, group, clear, limb, shell, bolts, bake } from './parts.js';
 
 const D = Math.PI / 180;
@@ -822,6 +823,9 @@ export const SPARTAN_EXTRA = {
   utility: register(UTILITY, UTIL_RECIPES.map(([a, b, c, d]) => [a, b, c, { add: d }]), utilFrom),
   knees: register(KNEES, KNEE_RECIPES, kneeFrom),
 };
+
+// panel-built helmets replace the earlier single-dome designs
+Object.assign(HELMETS, SPARTAN_HELMETS);
 
 export function applySpartan(rig, cfg, M, changed) {
   const all = !changed;
