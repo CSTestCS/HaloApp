@@ -1,6 +1,8 @@
 // Procedural armored super-soldier ("Spartan" in the menus). Original design.
 // A human body in a ribbed undersuit with curved armor plates wrapped over it.
 import { SPARTAN_HELMETS } from './helmets.js';
+import { HS_HELMETS } from './hshelm.js';
+import { HS_CHESTS, HS_SHOULDERS } from './hsbody.js';
 import { rbox, box, cap, sph, cyl, cone, torus, ext, plane, add, group, clear, limb, shell, bolts, bake } from './parts.js';
 
 const D = Math.PI / 180;
@@ -913,7 +915,7 @@ const CONCEPT_CHESTS = {
     for (const s of [1, -1]) add(g, cone(0.008, 0.016, M.metal, 3), s * 0.13, 0.22, 0.15, Math.PI / 2);
   },
 };
-Object.assign(CHESTS, CONCEPT_CHESTS);
+Object.assign(CHESTS, CONCEPT_CHESTS, HS_CHESTS);
 
 // pauldrons: built in a frame where +x is outward, +y up, +z forward
 function cpad(g, fn) { const p = add(g, group(null), 0.075, 0.035, 0, 0, 0, -0.3, 1.25); fn(p); }
@@ -973,10 +975,10 @@ const CONCEPT_SHOULDERS = {
     add(p, rbox(0.03, 0.05, 0.03, 0.006, M.primary), 0.12, 0.02, 0.0);
   }),
 };
-Object.assign(SHOULDERS, CONCEPT_SHOULDERS);
+Object.assign(SHOULDERS, CONCEPT_SHOULDERS, HS_SHOULDERS);
 
 // panel-built helmets replace the earlier single-dome designs
-Object.assign(HELMETS, SPARTAN_HELMETS);
+Object.assign(HELMETS, SPARTAN_HELMETS, HS_HELMETS);
 
 export function applySpartan(rig, cfg, M, changed) {
   const all = !changed;

@@ -1,6 +1,7 @@
 // Procedural tall alien warrior ("Elite" in the menus). Original design:
 // reptilian, digitigrade legs, crested armor with glowing energy seams.
 import { buildEliteHead, ELITE_HELMETS } from './elitehead.js';
+import { HS_ELITE_HELMETS, HS_ELITE_HARNESS, HS_ELITE_SHOULDERS } from './hselite.js';
 import { rbox, box, cap, sph, cyl, cone, torus, ext, add, group, clear, limb, shell, bolts, bake } from './parts.js';
 
 const D = Math.PI / 180;
@@ -548,7 +549,9 @@ Object.assign(SHOULDERS, {
 });
 
 // frill-crested helmets built around the new head replace the earlier designs
-Object.assign(HELMETS, ELITE_HELMETS);
+Object.assign(HELMETS, ELITE_HELMETS, HS_ELITE_HELMETS);
+Object.assign(HARNESS, HS_ELITE_HARNESS);
+Object.assign(SHOULDERS, HS_ELITE_SHOULDERS);
 
 export function applyElite(rig, cfg, M, changed) {
   const all = !changed;

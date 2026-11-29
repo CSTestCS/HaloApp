@@ -1,5 +1,6 @@
 import { SPARTAN_EXTRA } from './spartan.js';
 import { SPARTAN_HELMET_DESC } from './helmets.js';
+import { HS_HELMET_DESC } from './hshelm.js';
 import { ELITE_EXTRA } from './elite.js';
 import { ELITE_HELMET_DESC } from './elitehead.js';
 import { SPARTAN_POSES, ELITE_POSES } from './poses.js';
@@ -252,7 +253,7 @@ SPARTAN.shoulder.push(
   { id: 'antenna', name: 'Twin Antenna', price: 2000, desc: 'Angular pad with paired antennas.' },
   { id: 'handle', name: 'Carry Handle', price: 1600, desc: 'Rounded pad with hex plates and a grab handle.' },
   { id: 'crimsonfacet', name: 'Faceted', price: 2100, desc: 'Hard-faceted pad with metal inserts.' });
-SPARTAN.helmet.forEach((h) => { if (SPARTAN_HELMET_DESC[h.id]) h.desc = SPARTAN_HELMET_DESC[h.id]; });
+SPARTAN.helmet.forEach((h) => { const d = HS_HELMET_DESC[h.id] || SPARTAN_HELMET_DESC[h.id]; if (d) h.desc = d; });
 
 const poseItems = (list) => list.map(({ id, name, desc }) => ({ id, name, desc, price: 0 }));
 

@@ -24,7 +24,7 @@ const FOCUS = {
     full: [1.05, 6.0, 1.3], head: [1.72, 2.0, 1.8], chest: [1.45, 3.3, 1.65], arms: [1.3, 3.8, 1.45], legs: [0.55, 3.8, 0.85],
   },
 };
-const FOCUS_YAW = { shoulderL: 0.7, shoulderR: -0.7, arms: 0.35 };
+const FOCUS_YAW = { shoulderL: -1.0, shoulderR: 1.0, arms: -0.35 };
 
 export class Stage {
   constructor(canvas, quality = 'balanced') {
