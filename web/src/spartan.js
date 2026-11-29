@@ -3,6 +3,7 @@
 import { SPARTAN_HELMETS } from './helmets.js';
 import { HS_HELMETS } from './hshelm.js';
 import { HS_CHESTS, HS_SHOULDERS } from './hsbody.js';
+import { addModel, hasModel } from './models.js';
 import { rbox, box, cap, sph, cyl, cone, torus, ext, plane, add, group, clear, limb, shell, bolts, bake } from './parts.js';
 
 const D = Math.PI / 180;
@@ -32,6 +33,14 @@ function band(prof, y0, y1, d, steps = 5) {
 }
 
 // ---------------------------------------------------------------- body rig
+// Blender-built body segment for a bone (mirrored for the right side); false if not available
+function seg(g, id, M, s = 1) {
+  if (!hasModel(id)) return false;
+  const m = addModel(g, id, M);
+  if (s < 0) m.scale.x = -1;
+  return true;
+}
+
 export function buildSpartan(M) {
   const root = group(null);
   const rig = { root, fingers: {}, thumbs: {} };
@@ -39,49 +48,59 @@ export function buildSpartan(M) {
   const PS = [1.25, 1, 0.92];
 
   // pelvis, belt, codpiece, rear plate, hip plates
-  add(pelvis, limb([[0.1, -0.12], [0.135, -0.06], [0.14, 0.0], [0.13, 0.07]], M.suit, 22), 0, 0, 0, 0, 0, 0, PS);
-  add(pelvis, shell([[0.143, 0.0], [0.146, 0.055]], 0.018, 0, Math.PI * 2, M.secondary, 30), 0, 0, 0, 0, 0, 0, PS);
-  add(pelvis, rbox(0.07, 0.045, 0.02, 0.008, M.metal), 0, 0.028, 0.133);
-  add(pelvis, rbox(0.04, 0.02, 0.01, 0.004, M.dark), 0, 0.028, 0.145);
-  add(pelvis, shell([[0.06, -0.13], [0.11, -0.085], [0.14, -0.025], [0.146, 0.0]], 0.016, -28 * D, 56 * D, M.primary, 24), 0, 0, 0.004, 0, 0, 0, [1.25, 1, 0.95]);
-  add(pelvis, shell([[0.12, -0.12], [0.142, -0.05], [0.146, 0.0]], 0.016, 125 * D, 110 * D, M.primary, 24), 0, 0, 0, 0, 0, 0, [1.25, 1, 0.95]);
-  for (const s of [1, -1]) {
-    add(pelvis, shell([[0.158, -0.15], [0.162, -0.07], [0.156, -0.005]], 0.014, (s > 0 ? 62 : -118) * D, 56 * D, M.secondary, 24), 0, 0, 0, 0, 0, 0, PS);
-    bolts(pelvis, M.metal, [[s * 0.2, -0.03, 0.0, 0, 0, Math.PI / 2]]);
+  if (!seg(pelvis, 'sp_pelvis', M)) {
+    add(pelvis, limb([[0.1, -0.12], [0.135, -0.06], [0.14, 0.0], [0.13, 0.07]], M.suit, 22), 0, 0, 0, 0, 0, 0, PS);
+    add(pelvis, shell([[0.143, 0.0], [0.146, 0.055]], 0.018, 0, Math.PI * 2, M.secondary, 30), 0, 0, 0, 0, 0, 0, PS);
+    add(pelvis, rbox(0.07, 0.045, 0.02, 0.008, M.metal), 0, 0.028, 0.133);
+    add(pelvis, rbox(0.04, 0.02, 0.01, 0.004, M.dark), 0, 0.028, 0.145);
+    add(pelvis, shell([[0.06, -0.13], [0.11, -0.085], [0.14, -0.025], [0.146, 0.0]], 0.016, -28 * D, 56 * D, M.primary, 24), 0, 0, 0.004, 0, 0, 0, [1.25, 1, 0.95]);
+    add(pelvis, shell([[0.12, -0.12], [0.142, -0.05], [0.146, 0.0]], 0.016, 125 * D, 110 * D, M.primary, 24), 0, 0, 0, 0, 0, 0, [1.25, 1, 0.95]);
+    for (const s of [1, -1]) {
+      add(pelvis, shell([[0.158, -0.15], [0.162, -0.07], [0.156, -0.005]], 0.014, (s > 0 ? 62 : -118) * D, 56 * D, M.secondary, 24), 0, 0, 0, 0, 0, 0, PS);
+      bolts(pelvis, M.metal, [[s * 0.2, -0.03, 0.0, 0, 0, Math.PI / 2]]);
+    }
   }
 
   // legs
   for (const s of [1, -1]) {
     const side = s > 0 ? 'L' : 'R';
     const hip = group(pelvis, s * 0.095, -0.05, 0, -0.02, 0, s * 0.025);
-    add(hip, limb(THIGH, M.suit), 0, 0, 0, 0, 0, 0, [1, 1, 1.05]);
-    add(hip, shell([[0.07, -0.38], [0.089, -0.27], [0.1, -0.15], [0.103, -0.06]], 0.017, -80 * D, 150 * D, M.primary), 0, 0, 0, 0, 0, 0, [1, 1, 1.08]);
-    add(hip, shell([[0.08, -0.3], [0.095, -0.18], [0.098, -0.08]], 0.013, (s > 0 ? 55 : -125) * D, 70 * D, M.secondary), 0, 0, 0);
-    add(hip, shell(band(THIGH, -0.3, -0.29, 0.016, 1), 0.006, -70 * D, 140 * D, M.dark), 0, 0, 0, 0, 0, 0, [1, 1, 1.08]);
+    if (!seg(hip, 'sp_thigh', M, s)) {
+      add(hip, limb(THIGH, M.suit), 0, 0, 0, 0, 0, 0, [1, 1, 1.05]);
+      add(hip, shell([[0.07, -0.38], [0.089, -0.27], [0.1, -0.15], [0.103, -0.06]], 0.017, -80 * D, 150 * D, M.primary), 0, 0, 0, 0, 0, 0, [1, 1, 1.08]);
+      add(hip, shell([[0.08, -0.3], [0.095, -0.18], [0.098, -0.08]], 0.013, (s > 0 ? 55 : -125) * D, 70 * D, M.secondary), 0, 0, 0);
+      add(hip, shell(band(THIGH, -0.3, -0.29, 0.016, 1), 0.006, -70 * D, 140 * D, M.dark), 0, 0, 0, 0, 0, 0, [1, 1, 1.08]);
+    }
 
     const knee = group(hip, 0, -0.43, 0, 0.05);
-    add(knee, sph(0.055, M.suit, 14, 10), 0, 0, 0);
-    add(knee, limb(SHIN, M.suit), 0, 0, 0);
-    add(knee, shell([[0.054, -0.38], [0.065, -0.3], [0.079, -0.2], [0.083, -0.12], [0.075, -0.05]], 0.017, -112 * D, 220 * D, M.primary), 0, 0, 0);
-    add(knee, shell([[0.064, -0.26], [0.072, -0.16], [0.066, -0.08]], 0.012, 140 * D, 80 * D, M.secondary), 0, 0, 0);
-    add(knee, rbox(0.012, 0.16, 0.012, 0.004, M.secondary), 0, -0.2, 0.08, 0.05);
+    if (!seg(knee, 'sp_shin', M, s)) {
+      add(knee, sph(0.055, M.suit, 14, 10), 0, 0, 0);
+      add(knee, limb(SHIN, M.suit), 0, 0, 0);
+      add(knee, shell([[0.054, -0.38], [0.065, -0.3], [0.079, -0.2], [0.083, -0.12], [0.075, -0.05]], 0.017, -112 * D, 220 * D, M.primary), 0, 0, 0);
+      add(knee, shell([[0.064, -0.26], [0.072, -0.16], [0.066, -0.08]], 0.012, 140 * D, 80 * D, M.secondary), 0, 0, 0);
+      add(knee, rbox(0.012, 0.16, 0.012, 0.004, M.secondary), 0, -0.2, 0.08, 0.05);
+    }
     rig['knee' + side] = group(knee);
 
     const ankle = group(knee, 0, -0.43, 0, -0.03);
     rig['hipJ' + side] = hip; rig['kneeJ' + side] = knee; rig['ankleJ' + side] = ankle;
-    add(ankle, torus(0.044, 0.012, M.dark, Math.PI * 2, 6, 18), 0, 0.01, 0, Math.PI / 2);
-    add(ankle, ext([[-0.065, 0.05], [-0.07, -0.02], [-0.06, -0.068], [0.16, -0.068], [0.19, -0.05], [0.185, -0.025], [0.11, 0.0], [0.06, 0.03], [0.05, 0.075], [-0.055, 0.085]], 0.1, M.primary, 0.012), 0, 0, 0, 0, -Math.PI / 2, 0);
-    add(ankle, rbox(0.108, 0.024, 0.275, 0.008, M.dark), 0, -0.074, 0.06);
-    add(ankle, rbox(0.098, 0.03, 0.075, 0.012, M.secondary), 0, -0.045, 0.145, 0.22);
-    add(ankle, rbox(0.104, 0.014, 0.1, 0.005, M.dark), 0, -0.02, 0.07, 0.35);
-    for (const t of [1, -1]) add(ankle, cyl(0.02, 0.02, 0.012, M.metal, 10), t * 0.055, 0.0, -0.005, 0, 0, Math.PI / 2);
+    if (!seg(ankle, 'sp_boot', M, s)) {
+      add(ankle, torus(0.044, 0.012, M.dark, Math.PI * 2, 6, 18), 0, 0.01, 0, Math.PI / 2);
+      add(ankle, ext([[-0.065, 0.05], [-0.07, -0.02], [-0.06, -0.068], [0.16, -0.068], [0.19, -0.05], [0.185, -0.025], [0.11, 0.0], [0.06, 0.03], [0.05, 0.075], [-0.055, 0.085]], 0.1, M.primary, 0.012), 0, 0, 0, 0, -Math.PI / 2, 0);
+      add(ankle, rbox(0.108, 0.024, 0.275, 0.008, M.dark), 0, -0.074, 0.06);
+      add(ankle, rbox(0.098, 0.03, 0.075, 0.012, M.secondary), 0, -0.045, 0.145, 0.22);
+      add(ankle, rbox(0.104, 0.014, 0.1, 0.005, M.dark), 0, -0.02, 0.07, 0.35);
+      for (const t of [1, -1]) add(ankle, cyl(0.02, 0.02, 0.012, M.metal, 10), t * 0.055, 0.0, -0.005, 0, 0, Math.PI / 2);
+    }
     rig['hip' + side] = hip;
     if (s < 0) rig.utility = group(hip);
   }
 
   // torso
   const torso = rig.torso = group(pelvis, 0, 0.06, 0);
-  add(torso, limb(TORSO, M.suit, 26), 0, 0, 0, 0, 0, 0, [TSX, 1, TSZ]);
+  if (!seg(torso, 'sp_torso', M)) {
+    add(torso, limb(TORSO, M.suit, 26), 0, 0, 0, 0, 0, 0, [TSX, 1, TSZ]);
+  }
   rig.chest = group(torso);
   const neck = rig.neck = group(torso, 0, 0.47, 0.005);
   add(neck, limb([[0.058, 0.0], [0.054, 0.08], [0.05, 0.14]], M.suit, 14));
@@ -97,12 +116,16 @@ export function buildSpartan(M) {
     add(sh, sph(0.074, M.suit, 16, 12), 0, 0, 0, 0, 0, 0, [1, 0.95, 1.05]);
     rig['shoulder' + side] = group(sh, 0, 0, 0, 0, 0, s * -0.02);
     if (s < 0) rig['shoulder' + side].scale.x = -1;
-    add(sh, limb(UPPER, M.suit), 0, 0, 0);
-    add(sh, shell([[0.056, -0.24], [0.066, -0.15], [0.072, -0.08], [0.071, -0.04]], 0.015, s * 90 * D - 95 * D, 190 * D, M.primary), 0, 0, 0);
+    if (!seg(sh, 'sp_upper', M, s)) {
+      add(sh, limb(UPPER, M.suit), 0, 0, 0);
+      add(sh, shell([[0.056, -0.24], [0.066, -0.15], [0.072, -0.08], [0.071, -0.04]], 0.015, s * 90 * D - 95 * D, 190 * D, M.primary), 0, 0, 0);
+    }
     const elbow = group(sh, 0, -0.29, 0, -0.22, 0, s * -0.04);
-    add(elbow, sph(0.046, M.suit, 12, 10), 0, 0, 0);
-    add(elbow, sph(0.042, M.secondary, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0.005, -0.03, -Math.PI / 2, 0, 0, [1, 0.7, 1.15]);
-    add(elbow, limb(FORE, M.suit), 0, 0, 0);
+    if (!seg(elbow, 'sp_fore', M, s)) {
+      add(elbow, sph(0.046, M.suit, 12, 10), 0, 0, 0);
+      add(elbow, sph(0.042, M.secondary, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0, 0.005, -0.03, -Math.PI / 2, 0, 0, [1, 0.7, 1.15]);
+      add(elbow, limb(FORE, M.suit), 0, 0, 0);
+    }
     rig['wrist' + side] = group(elbow);
     if (s < 0) rig['wrist' + side].scale.x = -1;
     const hand = group(elbow, 0, -0.262, 0.005, 0.06);

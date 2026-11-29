@@ -7,7 +7,7 @@ from mathutils import Vector, Matrix
 MAT_COLORS = {
     'primary': (0.30, 0.36, 0.22), 'secondary': (0.18, 0.25, 0.55), 'dark': (0.03, 0.035, 0.04),
     'metal': (0.45, 0.47, 0.5), 'visor': (0.9, 0.55, 0.1), 'glow': (0.3, 0.8, 1.0),
-    'accentWhite': (0.95, 0.95, 0.9), 'accentBlue': (0.3, 0.75, 1.0), 'tooth': (0.85, 0.82, 0.72),
+    'accentWhite': (0.95, 0.95, 0.9), 'accentBlue': (0.3, 0.75, 1.0), 'tooth': (0.85, 0.82, 0.72), 'suit': (0.1, 0.11, 0.12),
 }
 
 
