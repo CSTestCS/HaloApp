@@ -280,6 +280,13 @@ def bake_ao(objs, distance=0.04, samples=32):
     bpy.context.view_layer.objects.active = objs[0]
     sc.render.bake.target = 'VERTEX_COLORS'
     bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
+    # a part whose normals came out inverted bakes almost black: fall back to no occlusion
+    for o in objs:
+        ca = o.data.color_attributes['Col']
+        vals = [d.color[0] for d in ca.data]
+        if vals and sorted(vals)[len(vals) * 3 // 4] < 0.3:
+            for d in ca.data:
+                d.color = (1, 1, 1, 1)
 
 
 def export_glb(objs, path):
@@ -337,7 +344,7 @@ def layer(src, name, d0, d1, material='primary'):
     for v in bm.verts:
         v.co = v.co + v.normal * d0
     bm.to_mesh(o.data); bm.free()
-    s = o.modifiers.new('solid', 'SOLIDIFY'); s.thickness = d1 - d0; s.offset = 1.0; s.use_even_offset = True
+    s = o.modifiers.new('solid', 'SOLIDIFY'); s.thickness = d1 - d0; s.offset = 1.0; s.use_even_offset = False; s.use_quality_normals = True
     apply_mods(o)
     return o
 
@@ -362,14 +369,30 @@ def prism(pts, plane, a, b, name='prism'):
     return o
 
 
-def carve(lay, pts, plane, a, b, name, material='primary', subtract=None, bevel=0.0025):
-    """Plate = copy of layer ∩ prism(outline); optional prisms subtracted afterwards."""
-    o = lay.copy(); o.data = lay.data.copy(); o.name = name; link(o)
-    o.data.materials.clear(); o.data.materials.append(mat(material))
-    cut(o, prism(pts, plane, a, b), 'INTERSECT')
-    for (sp, spl, sa, sb) in (subtract or []):
-        cut(o, prism(sp, spl, sa, sb), 'DIFFERENCE')
-    if len(o.data.vertices) == 0:
+def _too_big(o, limit):
+    return len(o.data.vertices) and max(o.dimensions) > limit
+
+
+def carve(lay, pts, plane, a, b, name, material='primary', subtract=None, bevel=0.0025, limit=0.42):
+    """Plate = copy of layer ∩ prism(outline); optional prisms subtracted afterwards.
+    A failed exact boolean returns the cutter itself; detect that by size and retry with FAST."""
+    for solver in ('EXACT', 'FAST'):
+        o = lay.copy(); o.data = lay.data.copy(); o.name = name; link(o)
+        o.data.materials.clear(); o.data.materials.append(mat(material))
+        m = o.modifiers.new('b', 'BOOLEAN'); m.operation = 'INTERSECT'; m.solver = solver
+        c = prism(pts, plane, a, b); m.object = c
+        bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=m.name)
+        bpy.data.objects.remove(c, do_unlink=True)
+        for (sp, spl, sa, sb) in (subtract or []):
+            m = o.modifiers.new('b', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.solver = solver
+            c = prism(sp, spl, sa, sb); m.object = c
+            bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=m.name)
+            bpy.data.objects.remove(c, do_unlink=True)
+        if not _too_big(o, limit):
+            break
+        bpy.data.objects.remove(o, do_unlink=True)
+        o = None
+    if o is None or len(o.data.vertices) == 0:
         bpy.data.objects.remove(o, do_unlink=True)
         return None
     finish(o, bevel, 2, 30)
@@ -391,3 +414,23 @@ def inset_poly(pts, d):
         q = p1 + m * (d / cosv)
         out.append((q.x, q.y))
     return out
+
+
+def scaled_copy(src, f, center=(0, 0, 0.012), name='sc'):
+    o = src.copy(); o.data = src.data.copy(); o.name = name; link(o)
+    o.modifiers.clear()
+    c = Vector(center)
+    for v in o.data.vertices:
+        v.co = c + (v.co - c) * f
+    o.data.update()
+    return o
+
+
+def shell_layer(src, d0, d1, name, material='primary', r=0.15):
+    """Robust skin between offsets d0..d1: (src scaled out) minus (src scaled in).
+    Unlike normal offsets this never self-intersects, so later booleans stay exact."""
+    outer = scaled_copy(src, 1 + d1 / r, name=name)
+    inner = scaled_copy(src, 1 + d0 / r, name=name + '_in')
+    outer.data.materials.clear(); outer.data.materials.append(mat(material))
+    cut(outer, inner, 'DIFFERENCE')
+    return outer
