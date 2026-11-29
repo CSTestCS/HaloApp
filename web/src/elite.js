@@ -512,6 +512,41 @@ export const ELITE_EXTRA = {
   legs: eRegister(LEGS, E_LEGS, eLegsFrom),
 };
 
+
+// ================================================================ concept-sheet pieces
+Object.assign(HARNESS, {
+  bloodplate(g, M) {
+    baseHarness(g, M, 1.04);
+    add(g, cyl(0.13, 0.17, 0.16, M.primary, 16, true), 0, 0.2, -0.04, -0.3);
+    for (const s of [1, -1]) {
+      add(g, ext([[0, 0.08], [0.14, 0.06], [0.16, -0.06], [0.02, -0.1]], 0.04, M.primary, 0.01), s * 0.02, 0.02, 0.17, 0, s > 0 ? 0 : Math.PI, 0);
+      add(g, rbox(0.06, 0.012, 0.01, 0.004, M.glow), s * 0.09, 0.0, 0.205, 0, 0, s * -0.3);
+    }
+    add(g, rbox(0.025, 0.2, 0.02, 0.008, M.dark), 0, 0.02, 0.2);
+  },
+  tidewall(g, M) {
+    baseHarness(g, M, 1.03);
+    for (const s of [1, -1]) {
+      add(g, ext([[0, 0.12], [0.16, 0.08], [0.2, -0.04], [0.06, -0.06]], 0.035, M.secondary, 0.01), s * 0.01, 0.06, 0.16, 0, s > 0 ? 0 : Math.PI, 0);
+      add(g, rbox(0.07, 0.012, 0.01, 0.004, M.glow), s * 0.08, -0.02, 0.2, 0, 0, s * 0.25);
+    }
+    add(g, ext([[-0.06, 0], [0.06, 0], [0, -0.1]], 0.04, M.secondary, 0.01), 0, -0.1, 0.18);
+    add(g, torus(0.1, 0.02, M.secondary, Math.PI * 2, 8, 24), 0, 0.17, 0.02, Math.PI / 2 - 0.3, 0, 0, [1.3, 1.1, 1]);
+  },
+});
+Object.assign(SHOULDERS, {
+  hoodspike(g, M) {
+    add(g, cone(0.14, 0.3, M.primary, 18), 0.05, 0.08, 0, 0, 0, -0.35, [1, 1, 1.2]);
+    add(g, torus(0.03, 0.006, M.secondary, Math.PI * 2, 6, 16), 0.12, 0.08, 0.06, 0, Math.PI / 2, 0);
+    add(g, sph(0.14, M.primary, 18, 6, 0, Math.PI * 2, Math.PI / 2, Math.PI / 6), 0.05, 0.0, 0, 0, 0, -0.35, [1, 1, 1.2]);
+  },
+  sweptcrown(g, M) {
+    add(g, sph(0.15, M.primary, 22, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0.04, 0, 0, 0, 0, -0.35, [1.0, 0.85, 1.3]);
+    for (const z of [0.06, -0.06]) add(g, ext([[0, 0], [0.2, 0.02], [0.26, 0.12], [0.06, 0.05]], 0.02, M.secondary, 0.006), 0.04, 0.08, z, 0, Math.PI / 2 + (z > 0 ? -0.3 : 0.3), -0.3);
+    add(g, torus(0.152, 0.005, M.glow, Math.PI, 4, 20), 0.042, 0.004, 0, Math.PI / 2, -0.35, 0, [1, 1.3, 1]);
+  },
+});
+
 // frill-crested helmets built around the new head replace the earlier designs
 Object.assign(HELMETS, ELITE_HELMETS);
 

@@ -227,6 +227,31 @@ SPARTAN.shoulder.push(...SPARTAN_EXTRA.shoulder);
 SPARTAN.wrist.push(...SPARTAN_EXTRA.wrist);
 SPARTAN.utility.push(...SPARTAN_EXTRA.utility);
 SPARTAN.knees.push(...SPARTAN_EXTRA.knees);
+SPARTAN.helmet.push(
+  { id: 'sentrymk', name: 'Sentry', price: 2600 }, { id: 'paragon', name: 'Paragon', price: 2400 },
+  { id: 'lighthouse', name: 'Lighthouse', price: 3000 }, { id: 'seal', name: 'Vacuum Seal', price: 2800 },
+  { id: 'breaker', name: 'Breaker', price: 2700 }, { id: 'overwatch', name: 'Overwatch', price: 3200 },
+  { id: 'strider', name: 'Strider', price: 2900 }, { id: 'bulb', name: 'Pressure Pilot', price: 3100 },
+  { id: 'trooper', name: 'Drop Trooper', price: 2300 }, { id: 'riptide', name: 'Riptide', price: 2500 });
+SPARTAN.chest.push(
+  { id: 'bastionplate', name: 'Bastion Plate', price: 2600, desc: 'Tall shoulder yokes, side vents and a sternum plate.' },
+  { id: 'rockslide', name: 'Rockslide', price: 2800, desc: 'Chunky segmented slabs over chest and abdomen.' },
+  { id: 'carrier', name: 'Plate Carrier', price: 2200, desc: 'Yoked carrier with a buckled center strap.' },
+  { id: 'sensorrig', name: 'Sensor Rig', price: 2700, desc: 'Yoked plate with an abdominal sensor module.' },
+  { id: 'wedge', name: 'Wedge', price: 3000, desc: 'V-shaped plating with side and chest lights.' },
+  { id: 'desertcarrier', name: 'Desert Carrier', price: 2500, desc: 'Field carrier with side clips and a center plate.' },
+  { id: 'bracerplate', name: 'Bracer Plate', price: 2600, desc: 'Layered chest and stacked abdominal plates.' },
+  { id: 'shadowplate', name: 'Shadow Plate', price: 2900, desc: 'Diagonal sling plate over a squared chest.' });
+SPARTAN.shoulder.push(
+  { id: 'ribbed', name: 'Ribbed', price: 1600, desc: 'Boxy pauldron with vent slots.' },
+  { id: 'tiered', name: 'Tiered', price: 1700, desc: 'Domed pad with stepped top plates.' },
+  { id: 'inset', name: 'Inset', price: 1500, desc: 'Broad pad with a recessed accent panel.' },
+  { id: 'device', name: 'Device Mount', price: 1900, desc: 'Pauldron carrying a sealed equipment box.' },
+  { id: 'beacon', name: 'Beacon', price: 1800, desc: 'Pad with an inspection window and lamp.' },
+  { id: 'peaked', name: 'Peaked', price: 1700, desc: 'Tall pointed pad with sensor dots.' },
+  { id: 'antenna', name: 'Twin Antenna', price: 2000, desc: 'Angular pad with paired antennas.' },
+  { id: 'handle', name: 'Carry Handle', price: 1600, desc: 'Rounded pad with hex plates and a grab handle.' },
+  { id: 'crimsonfacet', name: 'Faceted', price: 2100, desc: 'Hard-faceted pad with metal inserts.' });
 SPARTAN.helmet.forEach((h) => { if (SPARTAN_HELMET_DESC[h.id]) h.desc = SPARTAN_HELMET_DESC[h.id]; });
 
 const poseItems = (list) => list.map(({ id, name, desc }) => ({ id, name, desc, price: 0 }));
@@ -296,6 +321,13 @@ ELITE.harness.push(...ELITE_EXTRA.harness);
 ELITE.shoulder.push(...ELITE_EXTRA.shoulder);
 ELITE.wrist.push(...ELITE_EXTRA.wrist);
 ELITE.legs.push(...ELITE_EXTRA.legs);
+ELITE.helmet.push({ id: 'bloodfang', name: 'Bloodfang', price: 3400 }, { id: 'stormcrest', name: 'Stormcrest', price: 3400 });
+ELITE.harness.push(
+  { id: 'bloodplate', name: 'Bloodplate', price: 3000, desc: 'High-collared plate with glowing slits.' },
+  { id: 'tidewall', name: 'Tidewall', price: 3000, desc: 'Layered two-tone plates with cyan seams.' });
+ELITE.shoulder.push(
+  { id: 'hoodspike', name: 'Hooded Spike', price: 2400, desc: 'Tall pointed pauldron.' },
+  { id: 'sweptcrown', name: 'Swept Crown', price: 2600, desc: 'Domed pad with swept blades and glowing trim.' });
 ELITE.helmet.forEach((h) => { if (ELITE_HELMET_DESC[h.id]) h.desc = ELITE_HELMET_DESC[h.id]; });
 
 // Ordered menu definition per species. `items` refers to a list above.

@@ -6,7 +6,7 @@ A 3D military sci-fi armor customizer for Android, built for the **B130DL (Andro
 
 ## Install on the phone
 
-1. Copy `dist/Armory-v1.5.apk` to the phone. You can download it from GitHub in the phone's browser, or copy it over USB.
+1. Copy `dist/Armory-v1.6.apk` to the phone. You can download it from GitHub in the phone's browser, or copy it over USB.
 2. Open the APK. If Android blocks it, allow the prompt: **Settings → Apps → Special app access → Install unknown apps → (your browser / Files app) → Allow**.
 3. Launch **Armory**. It runs in landscape.
 

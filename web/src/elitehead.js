@@ -137,7 +137,33 @@ const FEAT = {
   cheekPlates: (g, M) => { for (const s of [1, -1]) add(g, ext([[0, 0.02], [0.12, 0.02], [0.1, -0.03], [0, -0.04]], 0.014, M.secondary, 0.004), s * 0.135, -0.002, -0.03, 0, s * Math.PI / 2, 0); },
 };
 
+Object.assign(FEAT, {
+  // swept-back blades rising off the crown
+  sweptSpikes: (g, M) => {
+    for (const [x, y, z, sc, rz] of [[0, 0.07, -0.02, 1.25, 0], [0.05, 0.06, -0.04, 0.9, -0.35], [-0.05, 0.06, -0.04, 0.9, 0.35]]) {
+      add(g, ext([[0, 0], [0.2 * sc, 0.03], [0.3 * sc, 0.11 * sc], [0.12 * sc, 0.03]], 0.022, M.primary, 0.006), x, y, z + 0.08, 0, Math.PI / 2, rz);
+    }
+  },
+  sweptFin: (g, M) => {
+    add(g, ext([[0, 0], [0.18, 0.02], [0.34, 0.12], [0.36, 0.16], [0.14, 0.06]], 0.03, M.primary, 0.008), 0, 0.06, 0.12, 0, Math.PI / 2);
+    add(g, ext([[0, 0], [0.16, 0.01], [0.3, 0.09], [0.12, 0.04]], 0.034, M.secondary, 0.006), 0, 0.055, 0.1, 0, Math.PI / 2);
+  },
+  eyeSlits: (g, M) => { for (const s of [1, -1]) add(g, rbox(0.006, 0.008, 0.05, 0.003, M.glow), s * 0.13, 0.03, 0.02, 0, s * 0.2, 0); },
+  jawGuards: (g, M) => {
+    for (const s of [1, -1]) {
+      add(g, ext([[0, 0.03], [0.1, 0.02], [0.08, -0.05], [0, -0.06]], 0.016, M.primary, 0.005), s * 0.128, -0.03, -0.02, 0, s * Math.PI / 2, 0);
+      add(g, cone(0.008, 0.045, M.tooth, 6), s * 0.11, -0.07, 0.06, Math.PI, 0, 0);
+    }
+  },
+  sideBars: (g, M) => {
+    for (const s of [1, -1]) for (const z of [0.0, 0.05]) add(g, rbox(0.016, 0.09, 0.022, 0.005, M.secondary), s * 0.13, -0.04, z);
+    for (const s of [1, -1]) add(g, rbox(0.02, 0.04, 0.06, 0.006, M.primary), s * 0.135, 0.01, -0.06);
+  },
+});
+
 const RECIPES = [
+  ['bloodfang', 'Swept blade crest, glowing eye slits and fanged jaw guards.', { add: ['sweptSpikes', 'eyeSlits', 'jawGuards'] }],
+  ['stormcrest', 'Two-tone swept fin with barred jaw guards.', { add: ['sweptFin', 'eyeSlits', 'sideBars'] }],
   ['stalker', 'Low armored cap with a short frill.', { add: ['frill'] }],
   ['prowler', 'Night-raid cap with glowing channels and brow horns.', { add: ['frill', 'glow', 'browHorns'] }],
   ['crested', 'Tall ceremonial frill. Marks a veteran.', { add: ['frillTall', 'scallops'] }],

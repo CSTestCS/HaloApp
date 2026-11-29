@@ -75,6 +75,11 @@ const CROWN = {
 };
 
 const BROW = {
+  bigpeak(C) {
+    const r0 = rAt(C.vt);
+    C.plate(C.M.primary, 0, 0, 0, 2 * C.vw + 30, 0, 0.03,
+      [[r0 + 0.07, C.vt - 0.004], [r0 + 0.055, C.vt + 0.016], [rAt(C.vt + 0.04) + 0.02, C.vt + 0.04], [rAt(C.vt + 0.07) + 0.01, C.vt + 0.07]]);
+  },
   flat(C) { C.plate(C.M.primary, C.vt - 0.006, C.vt + 0.04, 0, 2 * C.vw + 26, 0.014, 0.03); },
   heavy(C) {
     C.plate(C.M.primary, C.vt - 0.012, C.vt + 0.05, 0, 2 * C.vw + 30, 0.022, 0.04);
@@ -107,6 +112,7 @@ function cheeks(C) {
 }
 
 const JAW = {
+  none() {},
   round(C) {
     C.plate(C.M.primary, -0.17, C.vb - 0.006, 0, 2 * C.vw + 6, 0.016, 0.03);
     C.put(rbox(0.05, 0.022, 0.012, 0.004, C.M.dark), 0, C.vb - 0.04, 0.03);
@@ -200,6 +206,21 @@ const EARS = {
 };
 
 const EXTRA = {
+  stripe(C) { for (const a of [0, 180]) C.plate(C.M.secondary, C.vt + 0.035, 0.196, a, a ? 34 : 30, 0.018, 0.014); },
+  ribs(C) { for (const s of [1, -1]) for (let i = 0; i < 3; i++) C.plate(C.M.primary, C.vt + 0.05, 0.17 - i * 0.01, s * (24 + i * 9), 4, 0.024, 0.01); },
+  lampbar(C) { C.put(rbox(0.05, 0.009, 0.01, 0.003, C.M.accentWhite), 0, C.vt + 0.04, 0.032, -0.3); },
+  topblock(C) { add(C.g, rbox(0.07, 0.045, 0.17, 0.012, C.M.dark), 0, 0.2 * C.S[1], 0.0); add(C.g, rbox(0.08, 0.02, 0.05, 0.006, C.M.dark), 0, 0.2 * C.S[1], 0.1, 0.4); },
+  darkcrown(C) { C.plate(C.M.dark, 0.1, 0.197, 0, 360, 0.02, 0.012); for (const s of [1, -1]) C.plate(C.M.primary, C.vt + 0.03, 0.16, s * 60, 40, 0.024, 0.016); },
+  sideboxes(C) { for (const s of [1, -1]) { C.put(rbox(0.07, 0.05, 0.03, 0.01, C.M.secondary), s * 98, -0.05, 0.035); C.put(rbox(0.05, 0.04, 0.03, 0.01, C.M.secondary), s * 118, 0.03, 0.03); } },
+  bubble(C) {
+    // full-face visor bulging slightly proud, held by an armored frame ring
+    const y0 = C.vb - 0.1, y1 = C.vt + 0.03, prof = [];
+    for (let i = 0; i <= 8; i++) { const t = i / 8, y = y0 + (y1 - y0) * t; prof.push([rAt(y) + 0.008 + Math.sin(t * Math.PI) * 0.03, y]); }
+    C.plate(C.M.visor, 0, 0, 0, 2 * C.vw + 10, 0, 0.012, prof);
+    for (const s of [1, -1]) C.plate(C.M.primary, C.vb - 0.11, C.vt + 0.03, s * (C.vw + 6), 8, 0.024, 0.02);
+    C.plate(C.M.primary, C.vt + 0.022, C.vt + 0.045, 0, 2 * C.vw + 20, 0.024, 0.02);
+    C.plate(C.M.primary, -0.18, C.vb - 0.1, 0, 2 * C.vw + 20, 0.02, 0.022);
+  },
   antenna(C) { const [x, y, z] = C.at(120, 0.05, 0.03); add(C.g, cyl(0.004, 0.003, 0.22, C.M.metal, 5), x, y + 0.1, z, -0.25); add(C.g, cyl(0.014, 0.016, 0.02, C.M.dark, 10), x, y, z); },
   lamp(C) { const g2 = group(null); add(g2, rbox(0.03, 0.03, 0.05, 0.008, C.M.metal), 0, 0, 0); add(g2, cyl(0.011, 0.011, 0.006, C.M.accentBlue, 10), 0, 0, 0.026, Math.PI / 2); C.put(g2, -70, C.vt + 0.03, 0.04); },
   range(C) { const g2 = group(null); add(g2, rbox(0.028, 0.04, 0.08, 0.01, C.M.metal), 0, 0, 0); add(g2, cyl(0.01, 0.01, 0.012, C.M.visor, 10), 0, 0, 0.042, Math.PI / 2); C.put(g2, 70, 0.02, 0.05); },
@@ -212,7 +233,7 @@ function helmet(o) {
   return (g, M) => {
     const C = ctx(g, M, o);
     inner(C);
-    visor(C);
+    if (!o.bubble) visor(C); else EXTRA.bubble(C);
     CROWN[o.crown || 'smooth'](C);
     BROW[o.brow || 'flat'](C);
     cheeks(C);
@@ -228,6 +249,18 @@ function helmet(o) {
 
 const R = (frame, brow, jaw, cheek, crown, ears, extra = [], more = {}, desc) => ({ o: { frame, brow, jaw, cheek, crown, ears, extra, ...more }, desc });
 const RECIPES = {
+  // ---- from the user's armor concept sheets
+  sentrymk: R(['cornerLow', 'chinStep'], 'bigpeak', 'round', 'vented', 'ridge', 'pods', [], { vw: 60 }, 'Peaked assault helmet with vented cheeks and ear discs.'),
+  paragon: R(['cornerLow'], 'peak', 'round', 'layered', 'smooth', 'pods', [], { vw: 62, vt: 0.072 }, 'Smooth-crowned helmet with a wide sunk visor and layered cheeks.'),
+  lighthouse: R(['browBridge', ['chinPeak', 0.03, 24], ['cornerLow', 0.05, 26]], 'flat', 'pointed', 'layered', 'smooth', 'pods', ['stripe', 'ribs', 'lampbar'], {}, 'Ribbed accent-striped helmet with a brow lamp and nose bridge.'),
+  seal: R([], 'flat', 'none', 'plain', 'smooth', 'box', [], { bubble: true, vw: 70, vt: 0.08, vb: -0.02 }, 'Vacuum-sealed helmet with a full-face visor dome.'),
+  breaker: R([['browV', 0.02, 30], ['chinPeak', 0.025, 22]], 'heavy', 'square', 'layered', 'smooth', 'none', ['darkcrown'], { vw: 46, vt: 0.045, vb: -0.012, seg: 10 }, 'Faceted close-combat helmet with a dark crown and narrow visor.'),
+  overwatch: R(['cornerLow'], 'bigpeak', 'round', 'vented', 'smooth', 'pods', ['darkcrown', 'topblock'], { vw: 62 }, 'Dark-crowned helmet with a mounted top module.'),
+  strider: R(['chinStep', ['cornerLow', 0.04, 22]], 'bigpeak', 'pointed', 'plain', 'split', 'none', ['stripe', 'lampbar'], { vw: 58, sz: 1.06 }, 'Swept, striped helmet with a forward peak and brow light.'),
+  bulb: R([], 'flat', 'none', 'plain', 'armored', 'none', ['sideboxes'], { bubble: true, vw: 76, vt: 0.09, vb: -0.03, sx: 1.04 }, 'Pressurized pilot helmet with a bulbous visor and side modules.'),
+  trooper: R(['cornerLow', 'chinStep'], 'flat', 'round', 'vented', 'smooth', 'pods', ['lampbar'], { vw: 60, sy: 1.02 }, 'Rounded drop-trooper helmet with ear discs.'),
+  riptide: R([['cornerLow', 0.04, 24]], 'bigpeak', 'pointed', 'plain', 'smooth', 'none', ['stripe'], { vw: 56, sz: 1.05 }, 'Peaked helmet with a broad accent stripe.'),
+
   vanguard: R(['cornerLow', 'chinStep'], 'flat', 'round', 'plain', 'ridge', 'pods', [], {}, 'Standard assault helmet. Wide visor set deep inside the cheek and chin plates.'),
   rook: R([['browBridge'], ['cornerLow', 0.05, 30], 'taper'], 'heavy', 'square', 'layered', 'split', 'box', ['antenna'], { seg: 12 }, 'Faceted command helmet; a bridged brow splits the visor.'),
   nomad: R(['hood', ['cornerHigh', 0.03, 18]], 'peak', 'grille', 'plain', 'smooth', 'lights', ['range'], {}, 'Recon helmet with a hooded brow over a shaded visor.'),

@@ -824,6 +824,157 @@ export const SPARTAN_EXTRA = {
   knees: register(KNEES, KNEE_RECIPES, kneeFrom),
 };
 
+
+// ================================================================ concept-sheet pieces
+// Chests and pauldrons modelled after the user's armor concept images.
+function yokes(g, M, { h = 0.13, w = 0.075, slots = true, x = 0.125 } = {}) {
+  for (const s of [1, -1]) {
+    add(g, rbox(w, h, 0.27, 0.018, M.primary), s * x, 0.47, -0.01, 0, 0, s * -0.12);
+    add(g, rbox(w * 0.9, h * 0.6, 0.05, 0.012, M.primary), s * (x + 0.005), 0.46, 0.13, 0.35, 0, s * -0.12);
+    if (slots) for (const z of [0.07, -0.06]) add(g, rbox(w * 0.55, 0.012, 0.04, 0.003, M.dark), s * x, 0.47 + h / 2, z, 0, 0, s * -0.12);
+  }
+}
+function sideVents(g, M, n = 3, y = 0.3) { for (const s of [1, -1]) for (let i = 0; i < n; i++) add(g, rbox(0.012, 0.012, 0.07, 0.004, M.dark), s * 0.218, y - i * 0.03, 0.05, 0, s * 0.5, 0); }
+function sideLights(g, M, y = 0.2) { for (const s of [1, -1]) { add(g, rbox(0.02, 0.05, 0.03, 0.006, M.dark), s * 0.215, y, 0.03); add(g, rbox(0.006, 0.03, 0.008, 0.002, M.accentWhite), s * 0.227, y, 0.03); } }
+const CONCEPT_CHESTS = {
+  bastionplate(g, M) {
+    baseChest(g, M, 1.04);
+    yokes(g, M);
+    sideVents(g, M);
+    add(g, ext([[-0.07, 0.04], [0.07, 0.04], [0.05, -0.05], [-0.05, -0.05]], 0.03, M.secondary, 0.008), 0, 0.15, 0.15, -0.15);
+    add(g, rbox(0.05, 0.02, 0.012, 0.004, M.dark), 0, 0.42, 0.155);
+  },
+  rockslide(g, M) {
+    baseChest(g, M, 1.08);
+    for (const s of [1, -1]) {
+      add(g, ext([[0, 0.06], [0.12, 0.05], [0.13, -0.04], [0.02, -0.07]], 0.04, M.primary, 0.01), s * 0.02, 0.37, 0.16, 0, s > 0 ? 0 : Math.PI, 0);
+      add(g, ext([[0, 0.04], [0.09, 0.03], [0.1, -0.04], [0.01, -0.05]], 0.035, M.primary, 0.01), s * 0.03, 0.22, 0.155, 0, s > 0 ? 0 : Math.PI, 0);
+      add(g, rbox(0.07, 0.1, 0.24, 0.02, M.primary), s * 0.17, 0.44, -0.01, 0, 0, s * -0.3);
+    }
+    add(g, rbox(0.05, 0.07, 0.03, 0.01, M.primary), 0, 0.06, 0.13);
+    add(g, ext([[-0.05, 0.03], [0.05, 0.03], [0.03, -0.03], [-0.03, -0.03]], 0.03, M.primary, 0.008), 0, 0.29, 0.17);
+  },
+  carrier(g, M) {
+    baseChest(g, M);
+    yokes(g, M, { h: 0.1 });
+    add(g, rbox(0.035, 0.3, 0.02, 0.006, M.dark), 0.0, 0.3, 0.165);
+    for (const y of [0.4, 0.3, 0.2]) add(g, rbox(0.05, 0.016, 0.026, 0.004, M.metal), 0, y, 0.172);
+    for (const s of [1, -1]) {
+      add(g, rbox(0.012, 0.22, 0.014, 0.004, M.dark), s * 0.11, 0.33, 0.16);
+      add(g, rbox(0.04, 0.02, 0.012, 0.004, M.dark), s * 0.12, 0.25, 0.165);
+    }
+    add(g, rbox(0.08, 0.04, 0.012, 0.004, M.dark), 0, 0.27, -0.2);
+  },
+  sensorrig(g, M) {
+    baseChest(g, M);
+    yokes(g, M);
+    add(g, rbox(0.17, 0.055, 0.05, 0.012, M.dark), 0, 0.12, 0.14);
+    for (let i = 0; i < 4; i++) add(g, rbox(0.024, 0.03, 0.01, 0.004, M.metal), -0.054 + i * 0.036, 0.12, 0.166);
+    add(g, rbox(0.12, 0.006, 0.006, 0.002, M.accentBlue), 0, 0.148, 0.163);
+    for (const s of [1, -1]) for (const y of [0.4, 0.36]) add(g, rbox(0.03, 0.014, 0.01, 0.003, M.dark), s * 0.07, y, 0.152);
+  },
+  wedge(g, M) {
+    baseChest(g, M);
+    yokes(g, M, { h: 0.16, w: 0.07, x: 0.12 });
+    add(g, ext([[-0.16, 0.12], [-0.08, 0.12], [0, -0.03], [0.08, 0.12], [0.16, 0.12], [0.05, -0.17], [-0.05, -0.17]], 0.035, M.primary, 0.01), 0, 0.3, 0.155);
+    add(g, rbox(0.06, 0.07, 0.03, 0.01, M.primary), 0, 0.1, 0.14);
+    add(g, rbox(0.03, 0.008, 0.008, 0.003, M.accentWhite), 0, 0.125, 0.157);
+    sideLights(g, M);
+  },
+  desertcarrier(g, M) {
+    baseChest(g, M, 1.03);
+    add(g, ext([[-0.16, 0.06], [0.16, 0.06], [0.13, -0.05], [-0.13, -0.05]], 0.03, M.primary, 0.01), 0, 0.33, 0.16);
+    add(g, ext([[-0.045, 0.03], [0.045, 0.03], [0.035, -0.04], [0, -0.06], [-0.035, -0.04]], 0.03, M.primary, 0.008), 0, 0.22, 0.165);
+    for (const [x, y] of [[-0.015, 0.23], [0.015, 0.23], [0, 0.2]]) add(g, cyl(0.004, 0.004, 0.006, M.dark, 6), x, y, 0.182, Math.PI / 2);
+    for (const s of [1, -1]) {
+      add(g, rbox(0.03, 0.1, 0.03, 0.006, M.dark), s * 0.2, 0.3, 0.06);
+      add(g, rbox(0.032, 0.03, 0.034, 0.006, M.metal), s * 0.2, 0.32, 0.06);
+      add(g, rbox(0.07, 0.11, 0.22, 0.02, M.primary), s * 0.15, 0.46, -0.01, 0, 0, s * -0.35);
+    }
+  },
+  bracerplate(g, M) {
+    baseChest(g, M, 1.04);
+    yokes(g, M, { h: 0.09, slots: false });
+    for (let i = 0; i < 3; i++) add(g, rbox(0.06, 0.012, 0.012, 0.003, M.dark), 0, 0.33 - i * 0.025, 0.165);
+    for (const s of [1, -1]) {
+      add(g, ext([[0, 0.05], [0.1, 0.05], [0.11, -0.04], [0, -0.05]], 0.03, M.primary, 0.008), s * 0.05, 0.32, 0.158, 0, s > 0 ? 0 : Math.PI, 0);
+      add(g, rbox(0.02, 0.05, 0.014, 0.004, M.dark), s * 0.16, 0.2, 0.12, 0, s * 0.6, 0);
+      add(g, rbox(0.012, 0.03, 0.006, 0.002, M.metal), s * 0.166, 0.2, 0.128, 0, s * 0.6, 0);
+    }
+    for (let i = 0; i < 3; i++) add(g, rbox(0.2 - i * 0.03, 0.035, 0.03, 0.01, M.primary), 0, 0.17 - i * 0.04, 0.13);
+  },
+  shadowplate(g, M) {
+    baseChest(g, M, 1.03);
+    add(g, rbox(0.12, 0.1, 0.03, 0.012, M.primary), 0, 0.3, 0.165);
+    add(g, rbox(0.09, 0.07, 0.012, 0.008, M.dark), 0, 0.3, 0.181);
+    const strap = add(g, group(null), 0.06, 0.38, 0.15, 0, 0, -0.75);
+    add(strap, rbox(0.045, 0.34, 0.03, 0.01, M.primary), 0, 0, 0);
+    for (let i = -1; i <= 1; i++) add(strap, rbox(0.03, 0.03, 0.012, 0.004, M.dark), 0, i * 0.09, 0.018);
+    for (const s of [1, -1]) add(g, cone(0.008, 0.016, M.metal, 3), s * 0.13, 0.22, 0.15, Math.PI / 2);
+  },
+};
+Object.assign(CHESTS, CONCEPT_CHESTS);
+
+// pauldrons: built in a frame where +x is outward, +y up, +z forward
+function cpad(g, fn) { const p = add(g, group(null), 0.075, 0.035, 0, 0, 0, -0.3, 1.25); fn(p); }
+const CONCEPT_SHOULDERS = {
+  ribbed: (g, M) => cpad(g, (p) => {
+    add(p, rbox(0.16, 0.15, 0.24, 0.035, M.primary), 0, 0, 0);
+    add(p, rbox(0.12, 0.04, 0.18, 0.015, M.primary), -0.01, 0.085, 0);
+    for (const y of [0.01, -0.03]) add(p, rbox(0.012, 0.014, 0.08, 0.004, M.dark), 0.082, y, 0.02);
+    add(p, rbox(0.05, 0.02, 0.012, 0.004, M.dark), 0.03, -0.06, 0.12);
+  }),
+  tiered: (g, M) => cpad(g, (p) => {
+    add(p, sph(0.13, M.primary, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0, -0.04, 0, 0, 0, 0, [1.0, 1.1, 1.05]);
+    add(p, rbox(0.1, 0.05, 0.2, 0.02, M.primary), -0.01, 0.1, 0);
+    add(p, rbox(0.07, 0.04, 0.16, 0.015, M.primary), -0.01, 0.14, 0);
+    add(p, rbox(0.06, 0.016, 0.012, 0.004, M.dark), 0.04, -0.06, 0.12);
+  }),
+  inset: (g, M) => cpad(g, (p) => {
+    add(p, rbox(0.17, 0.14, 0.27, 0.03, M.primary), 0, 0, 0);
+    add(p, rbox(0.012, 0.09, 0.12, 0.006, M.primary), 0.09, 0, 0);
+    add(p, rbox(0.01, 0.07, 0.1, 0.004, M.secondary), 0.093, 0, 0);
+    add(p, rbox(0.1, 0.04, 0.12, 0.012, M.primary), -0.02, 0.085, 0);
+  }),
+  device: (g, M) => cpad(g, (p) => {
+    add(p, rbox(0.15, 0.15, 0.23, 0.035, M.primary), 0, 0, 0);
+    add(p, rbox(0.04, 0.12, 0.08, 0.01, M.dark), 0.09, 0.0, 0.0);
+    add(p, rbox(0.006, 0.01, 0.03, 0.002, M.accentWhite), 0.112, 0.045, 0.0);
+    for (const y of [0.0, -0.03]) add(p, rbox(0.012, 0.012, 0.05, 0.004, M.dark), 0.07, y, -0.08);
+    add(p, rbox(0.11, 0.04, 0.16, 0.015, M.primary), -0.01, 0.085, 0);
+  }),
+  beacon: (g, M) => cpad(g, (p) => {
+    add(p, rbox(0.17, 0.15, 0.25, 0.04, M.primary), 0, 0, 0);
+    add(p, rbox(0.07, 0.05, 0.1, 0.012, M.primary), -0.02, 0.09, 0);
+    add(p, rbox(0.012, 0.05, 0.035, 0.004, M.dark), 0.088, 0.02, 0.04);
+    add(p, rbox(0.012, 0.006, 0.03, 0.002, M.accentWhite), 0.088, -0.06, 0.11);
+    add(p, rbox(0.08, 0.012, 0.012, 0.003, M.dark), 0.02, -0.06, 0.128);
+  }),
+  peaked: (g, M) => cpad(g, (p) => {
+    add(p, ext([[-0.12, -0.08], [0.12, -0.08], [0.1, 0.04], [0.02, 0.15], [-0.04, 0.15], [-0.1, 0.04]], 0.15, M.primary, 0.02), 0.0, 0, 0, 0, Math.PI / 2, 0);
+    for (const [y, z] of [[0.04, 0.02], [0.04, -0.02], [0.01, 0.02], [0.01, -0.02]]) add(p, cyl(0.005, 0.005, 0.006, M.dark, 6), 0.078, y, z, 0, 0, Math.PI / 2);
+    for (let i = 0; i < 3; i++) add(p, rbox(0.012, 0.008, 0.05, 0.002, M.dark), 0.078, -0.04 - i * 0.012, 0);
+  }),
+  antenna: (g, M) => cpad(g, (p) => {
+    add(p, ext([[-0.12, -0.07], [0.12, -0.07], [0.12, 0.04], [0.05, 0.1], [-0.05, 0.1], [-0.12, 0.04]], 0.16, M.primary, 0.016), 0.0, 0, 0, 0, Math.PI / 2, 0);
+    add(p, rbox(0.012, 0.07, 0.04, 0.004, M.metal), 0.085, -0.0, 0.0);
+    for (const z of [-0.05, 0.05]) { add(p, cyl(0.006, 0.006, 0.12, M.metal, 6), 0.0, 0.15, z, z * 3, 0, 0); add(p, rbox(0.02, 0.02, 0.02, 0.004, M.dark), 0, 0.1, z); }
+  }),
+  handle: (g, M) => cpad(g, (p) => {
+    add(p, sph(0.13, M.primary, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), 0, -0.03, 0, 0, 0, 0, [1.0, 0.9, 1.1]);
+    add(p, rbox(0.15, 0.06, 0.22, 0.02, M.primary), 0, -0.07, 0);
+    for (const z of [0.07, -0.07]) add(p, ext([[-0.03, 0.03], [0.03, 0.03], [0.04, 0], [0.02, -0.03], [-0.02, -0.03], [-0.04, 0]], 0.01, M.dark, 0.003), 0.09, 0.0, z, 0, Math.PI / 2, 0);
+    add(p, torus(0.025, 0.007, M.dark, Math.PI, 4, 12), 0, 0.09, 0);
+  }),
+  crimsonfacet: (g, M) => cpad(g, (p) => {
+    add(p, shell([[0.13, -0.08], [0.135, -0.02], [0.11, 0.04], [0.06, 0.08], [0.0, 0.09]], 0.02, -20 * D, 220 * D, M.primary, 6), 0, 0, 0, 0, 0, 0, [1, 1, 1.1]);
+    add(p, rbox(0.09, 0.03, 0.08, 0.01, M.metal), -0.01, 0.09, 0.0);
+    add(p, rbox(0.012, 0.06, 0.04, 0.006, M.metal), 0.13, -0.03, 0.0);
+    add(p, rbox(0.03, 0.05, 0.03, 0.006, M.primary), 0.12, 0.02, 0.0);
+  }),
+};
+Object.assign(SHOULDERS, CONCEPT_SHOULDERS);
+
 // panel-built helmets replace the earlier single-dome designs
 Object.assign(HELMETS, SPARTAN_HELMETS);
 
