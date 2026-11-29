@@ -333,7 +333,48 @@ def helm8(P):
     return cleanup(parts, names=('s1', 's2', 'base'))
 
 
-BUILDS = {'helm3': ('refs/helm3_profile.json', helm3), 'helm5': ('refs/helm5_profile.json', helm5), 'helm7': ('refs/helm7_profile.json', helm7), 'helm8': ('refs/helm8_profile.json', helm8)}
+def helm9(P):
+    """SpartanHelm9 layout (trooper) with original detailing: heavy brow ledge over a visor that wraps
+    down toward the chin, raised crown plate, ledge band to the back, hex side module, slotted cheek vents."""
+    parts = []
+    base = base_from_profile(P, relax=3)
+    under, s1, s2, s3 = layers(base, 0.008, 0.015, 0.024)
+    V = [(-0.14, 0.034), (0.14, 0.034), (0.138, -0.012), (0.11, -0.058), (0.062, -0.092), (0.0, -0.104),
+         (-0.062, -0.092), (-0.11, -0.058), (-0.138, -0.012)]
+    for L in (under, s1):
+        cut(L, prism(grow(V, 0.004 if L is under else 0.012), 'XZ', -BIG, -0.04), 'DIFFERENCE')
+    parts += [under, s1, visor_from(base, V, 0.965)]
+    # brow ledge: thick shelf over the visor that runs back along the side as a band
+    parts.append(carve(s3, [(-BIG, 0.034), (-0.04, 0.034), (0.02, 0.044), (0.1, 0.044), (0.13, 0.06), (0.02, 0.066), (-0.1, 0.062), (-BIG, 0.066)],
+                       'YZ', -BIG, BIG, 'ledge', limit=0.5))
+    # raised crown plate with a dark slot at its front edge
+    cp = carve(s2, [(-0.082, 0.1), (0.082, 0.1), (0.074, BIG), (-0.074, BIG)], 'XZ', -BIG, BIG, 'crown', limit=0.5,
+               also=[([(-0.09, -BIG), (0.09, -BIG), (0.07, 0.12), (-0.07, 0.12)], 'XY', -BIG, BIG)])
+    if cp:
+        cut(cp, prism([(-0.05, 0.104), (0.05, 0.104), (0.046, 0.114), (-0.046, 0.114)], 'XZ', -BIG, -0.1), 'DIFFERENCE')
+        parts.append(cp)
+    # jaw band under the visor, running back to the module
+    parts.append(carve(s2, [(-BIG, -0.104), (0.04, -0.09), (0.06, -0.12), (0.05, -0.17), (-BIG, -0.17)], 'YZ', -BIG, BIG, 'jaw',
+                       subtract=[(grow(V, 0.01), 'XZ', -BIG, -0.04)]))
+    for sg in (1, -1):
+        # hex module on the side of the head
+        hx = cyl('module', 0.04, 0.03, (sg * 0.165, 0.075, -0.03), (0, 90, 0), 'secondary', seg=6, bevel=0.003)
+        hx.rotation_euler = (math.radians(30), 0, 0); apply_mods(hx)
+        bpy.context.view_layer.objects.active = hx; hx.select_set(True); bpy.ops.object.transform_apply(rotation=True); hx.select_set(False)
+        cap = cyl('moduleCap', 0.022, 0.036, (sg * 0.168, 0.075, -0.03), (0, 90, 0), 'dark', seg=6, bevel=0.002)
+        parts += [hx, cap]
+        # slotted cheek vents
+        vz = mirror_xz([(0.118, -0.05), (0.158, -0.036), (0.158, -0.1), (0.124, -0.112)], sg)
+        vent = carve(s3, vz, 'XZ', -BIG, 0.0, 'vent', subtract=[(grow(V, 0.014), 'XZ', -BIG, -0.04)])
+        if vent:
+            for k in range(3):
+                z0 = -0.058 - k * 0.017
+                cut(vent, prism(mirror_xz([(0.128, z0), (0.15, z0 + 0.006), (0.15, z0 - 0.002), (0.128, z0 - 0.008)], sg), 'XZ', -BIG, 0.0), 'DIFFERENCE')
+            parts.append(vent)
+    return cleanup(parts, names=('s1', 's2', 'base'))
+
+
+BUILDS = {'helm3': ('refs/helm3_profile.json', helm3), 'helm5': ('refs/helm5_profile.json', helm5), 'helm7': ('refs/helm7_profile.json', helm7), 'helm8': ('refs/helm8_profile.json', helm8), 'helm9': ('refs/helm9_profile.json', helm9)}
 
 
 def ortho_colour(out_dir, prefix, size=0.46, res=420):

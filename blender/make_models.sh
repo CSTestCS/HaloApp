@@ -7,9 +7,9 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 RAW="$HERE/.raw"
 OUT="$HERE/../web/models"
 mkdir -p "$RAW" "$OUT"
-for script in helmets; do
-  "$BLENDER" -b --factory-startup -P "$HERE/$script.py" -- "$RAW" all
-done
+# legacy recipe helmets first, then the reference-measured builds replace the ones they cover
+"$BLENDER" -b --factory-startup -P "$HERE/helmets.py" -- "$RAW" all
+"$BLENDER" -b --factory-startup -P "$HERE/refexport.py" -- "$RAW" all
 cd "$HERE/../web"
 for f in "$RAW"/*.glb; do
   npx gltf-transform meshopt "$f" "$OUT/$(basename "$f")" >/dev/null
