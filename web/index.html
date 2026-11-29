@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Armory</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="bg"><div class="planet"></div><div class="stars"></div><div class="streak"></div></div>
+<canvas id="stage"></canvas>
+<div id="scan"></div>
+
+<section id="boot" class="screen">
+  <div class="boot-inner">
+    <div class="boot-mark"><span></span><span></span><span></span></div>
+    <div class="boot-title">ARMORY</div>
+    <div class="boot-sub">INITIALIZING ARMOR DATABASE</div>
+    <div class="boot-bar"><i></i></div>
+  </div>
+</section>
+
+<section id="title" class="screen hidden">
+  <div class="title-wrap">
+    <div class="title-kicker">SPARTAN &amp; ELITE</div>
+    <h1 class="title-main">ARMORY</h1>
+    <div class="title-line"></div>
+    <div class="title-sub">CHARACTER CUSTOMIZATION</div>
+    <div class="title-press">TAP TO BEGIN</div>
+  </div>
+  <div class="title-foot">v1.0 &nbsp;//&nbsp; FAN-MADE &nbsp;//&nbsp; OFFLINE</div>
+</section>
+
+<section id="ui" class="hidden">
+  <header id="top">
+    <div id="tabs"></div>
+    <div id="crumb">ARMORY</div>
+    <div id="wallet">
+      <div id="rank"><svg viewBox="0 0 24 24"><path d="M3 8 L12 13 L21 8 L21 11 L12 16 L3 11 Z"/><path d="M5 14 L12 18 L19 14 L19 16.5 L12 20.5 L5 16.5 Z"/></svg><div><b id="rankName">RECRUIT</b><span id="rankBar"><i></i></span></div></div>
+      <div id="credits"><small>CR</small><b id="creditVal">0</b></div>
+    </div>
+  </header>
+
+  <nav id="cats" class="panel"></nav>
+  <aside id="items" class="panel hidden">
+    <div class="ptitle" id="itemsTitle">ITEMS</div>
+    <div id="emblemTabs" class="hidden"></div>
+    <div id="itemList"></div>
+  </aside>
+  <div id="info" class="hidden">
+    <div id="infoName">NAME</div>
+    <div id="infoDesc">desc</div>
+    <div id="infoRow"><span id="infoStatus"></span><button id="buyBtn" class="btn primary">PURCHASE</button></div>
+  </div>
+
+  <footer id="hints">
+    <button class="hint" id="hSave"><i class="g y">Y</i>SAVE</button>
+    <button class="hint" id="hLoad"><i class="g x">X</i>LOADOUTS</button>
+    <button class="hint" id="hBack"><i class="g b">B</i>BACK</button>
+    <button class="hint" id="hSet"><i class="g s">≡</i>OPTIONS</button>
+  </footer>
+  <div id="dragHint">DRAG TO ROTATE &nbsp;·&nbsp; PINCH TO ZOOM</div>
+</section>
+
+<div id="modal" class="hidden"><div class="mbox" id="mbox"></div></div>
+<div id="toast" class="hidden"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
