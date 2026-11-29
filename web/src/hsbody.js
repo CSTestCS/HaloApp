@@ -13,6 +13,7 @@ const flipU = (pts) => pts.map(([u, v]) => [-u, v]);
 function prism(parent, prof, width, mat, x, bevel = 0.008) { return add(parent, ext(prof, width, mat, bevel), x, 0, 0, 0, -Math.PI / 2, 0); }
 
 function chest(g, M, o, id) {
+  if (hasModel('chest_' + id)) { addModel(g, 'chest_' + id, M); return; }
   const k = o.k || 1;
   const root = add(g, group(null), 0, 0, 0, 0, 0, 0, [1.32 * k, 1, 0.86 * k]);
   const P = (outline, mat, opt = {}) => add(root, panel(outline, mat, { r: RT, key: `${id}:${opt.k || ''}`, depth: 0.02, bevel: 0.005, maxEdge: 0.034, d: 0.008, ...opt }));
